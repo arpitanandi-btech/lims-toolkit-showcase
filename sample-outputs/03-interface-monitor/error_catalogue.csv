@@ -1,0 +1,6 @@
+ERROR_CODE,MEANING,TYPICAL_CAUSE,FIRST_ACTION
+E101,File format not recognised,Export template or method version changed on the instrument,Compare the file with the approved export template; check recent instrument changes
+E201,Sample ID not found in LIMS,"Barcode misread, or sample not yet logged in","Check the sample ID on the instrument against LIMS; log in the sample, then resubmit"
+E301,Timeout while loading into LIMS,"LIMS service or network unavailable, or a large CDS export",Check LIMS application server and network; resubmit once the service is back
+E501,Value could not be parsed,Regional settings on the instrument PC use a decimal comma,"Set the instrument PC's decimal separator to '.', or adapt the parser under change control"
+E601,Instrument not registered,New or replaced instrument not added to the interface configuration,Register the instrument in the interface and the LIMS instrument list under change control

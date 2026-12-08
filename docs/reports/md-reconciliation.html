@@ -1,0 +1,101 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Master data reconciliation</title><style>
+.viz-root{color-scheme:light;--surface-1:#ffffff;--page:#f9f9f9;--text-primary:#191919;
+--text-secondary:#666666;--grid:#e7e7e7;--axis:#c2c2c2;--border:rgba(11,11,11,.10);
+--series-1:#257de0;--critical:#dc3c3d;--serious:#f18a59;--warning:#fbb315;--good:#0aac23;--info:#666666;
+--zero:#f3f3f3;--s1:#b6d5f8;--s2:#84b9f3;--s3:#519ced;--s4:#257de0;--s5:#1b64be;--s6:#0f4a96;--s7:#0e3d7e;
+--ink-on-s-light:#191919;--ink-on-s-dark:#ffffff}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
+--surface-1:#191919;--page:#0b0b0b;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#303030;
+--axis:#474747;--border:rgba(255,255,255,.10);--series-1:#338ced;--zero:#222222;--info:#9c9c9c;
+--s1:#0e3d7e;--s2:#1757ac;--s3:#2370cd;--s4:#338ced;--s5:#6aabf1;--s6:#9dc8f7;--s7:#cce3fd;
+--ink-on-s-light:#ffffff;--ink-on-s-dark:#0b0b0b}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#191919;--page:#0b0b0b;
+--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#303030;--axis:#474747;
+--border:rgba(255,255,255,.10);--series-1:#338ced;--zero:#222222;--info:#9c9c9c;
+--s1:#0e3d7e;--s2:#1757ac;--s3:#2370cd;--s4:#338ced;--s5:#6aabf1;--s6:#9dc8f7;--s7:#cce3fd;
+--ink-on-s-light:#ffffff;--ink-on-s-dark:#0b0b0b}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{background:var(--page);color:var(--text-primary);min-height:100vh;
+font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 20px 60px}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:17px;margin:0 0 4px}
+.sub{color:var(--text-secondary);margin:0 0 18px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 24px;
+background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:18px}
+.meta div{font-size:13px;overflow-wrap:anywhere}.meta b{color:var(--text-secondary);font-weight:500}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:18px}
+.note{color:var(--text-secondary);font-size:13px;margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.tile .lbl{color:var(--text-secondary);font-size:13px;display:flex;gap:6px;align-items:center}
+.tile .val{font-size:30px;font-weight:600;margin-top:4px}
+.tile .tsub{color:var(--text-secondary);font-size:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px}
+.badge{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.badge i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;
+border-radius:50%;font-size:11px;font-weight:700;color:#fff}
+.st-critical i{background:var(--critical)}.st-serious i{background:var(--serious)}
+.st-warning i{background:var(--warning);color:#0b0b0b}.st-good i{background:var(--good)}
+.st-info i{background:var(--info)}
+table.data{width:100%;border-collapse:collapse;font-size:13px}
+table.data th{text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--axis);
+padding:6px 8px;position:sticky;top:0;background:var(--surface-1);cursor:pointer}
+table.data td{border-bottom:1px solid var(--grid);padding:6px 8px;vertical-align:top;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data td.wrap{white-space:normal;min-width:260px}
+.tbl-scroll{max-height:560px;overflow:auto}
+.filter{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.filter input,.filter select{font:inherit;padding:6px 10px;border:1px solid var(--axis);border-radius:8px;
+background:var(--surface-1);color:var(--text-primary);min-width:220px}
+svg text{fill:var(--text-secondary);font:12px system-ui,-apple-system,"Segoe UI",sans-serif}
+svg .val{fill:var(--text-primary)}
+svg .bar{fill:var(--series-1)}
+svg .hit{fill:transparent}
+svg .hit:hover+.bar,svg .bar:hover{opacity:.8}
+.hm td{width:34px;height:26px;text-align:center;font-size:11px;border:2px solid var(--surface-1);border-radius:4px}
+.hm th{font-size:11px;color:var(--text-secondary);font-weight:500;padding:0 4px;text-align:right}
+.hm thead th{text-align:center}
+.hm .z{background:var(--zero);color:transparent}
+.hm .s1{background:var(--s1);color:var(--ink-on-s-light)}.hm .s2{background:var(--s2);color:var(--ink-on-s-light)}
+.hm .s3{background:var(--s3);color:var(--ink-on-s-light)}.hm .s4{background:var(--s4);color:var(--ink-on-s-dark)}
+.hm .s5{background:var(--s5);color:var(--ink-on-s-dark)}.hm .s6{background:var(--s6);color:var(--ink-on-s-dark)}
+.hm .s7{background:var(--s7);color:var(--ink-on-s-dark)}
+.hm .oh{outline:1px dashed var(--axis);outline-offset:-3px}
+.legend{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--text-secondary);margin-top:8px}
+.legend span.sw{width:22px;height:12px;border-radius:3px;display:inline-block}
+#tip{position:fixed;pointer-events:none;background:var(--text-primary);color:var(--surface-1);padding:6px 9px;
+border-radius:6px;font-size:12px;display:none;z-index:9;max-width:320px;white-space:pre-line}
+.signoff{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.signoff div{border-top:1px solid var(--axis);padding-top:6px;color:var(--text-secondary);font-size:12px;margin-top:36px}
+footer{color:var(--text-secondary);font-size:12px;margin-top:24px}
+@media print{.viz-root{background:#fff}.filter{display:none}.tbl-scroll{max-height:none}}
+</style></head><body><div class="viz-root"><div class="wrap"><h1>Master data reconciliation</h1><p class="sub">Post-load comparison of load file and target system extract</p><div class="meta"><div><b>Source:</b> masterdata_clean.xlsx</div><div><b>Source SHA-256:</b> 5f1269a98c9eba4f…</div><div><b>Run at:</b> 2026-12-07 22:54</div><div><b>Target:</b> target_extract_after_load.xlsx</div><div><b>Target SHA-256:</b> 9f80988a205d3455…</div></div><div class="tiles"><div class="tile"><div class="lbl"><span class="badge st-critical"><i aria-hidden="true">✖</i>Overall</span></div><div class="val">FAIL</div></div><div class="tile"><div class="lbl">Source rows</div><div class="val">86</div></div><div class="tile"><div class="lbl">Target rows</div><div class="val">85</div></div><div class="tile"><div class="lbl"><span class="badge st-critical"><i aria-hidden="true">✖</i>Missing in target</span></div><div class="val">2</div></div><div class="tile"><div class="lbl"><span class="badge st-serious"><i aria-hidden="true">▲</i>Extra in target</span></div><div class="val">1</div></div><div class="tile"><div class="lbl"><span class="badge st-critical"><i aria-hidden="true">✖</i>Field differences</span></div><div class="val">3</div></div></div><section class="card"><h2>Per table</h2><p class="note">Hashes (Excel report) are order-independent SHA-256 values over the compared fields: equal hashes mean identical content.</p><div class="tbl-scroll"><table class="data" id="tbl-sum"><thead><tr><th>Table</th><th>Status</th><th>Source</th><th>Target</th><th>Matched</th><th>Missing</th><th>Extra</th><th>Field diffs</th><th>Ignored target columns</th></tr></thead><tbody><tr data-sev="FAIL"><td>UNITS</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>FAIL</span></td><td>7</td><td>7</td><td>7</td><td>0</td><td>0</td><td>1</td><td>CHANGED_ON, CHANGED_BY</td></tr><tr data-sev="PASS"><td>ANALYSIS</td><td><span class="badge st-good"><i aria-hidden="true">✔</i>PASS</span></td><td>11</td><td>11</td><td>11</td><td>0</td><td>0</td><td>0</td><td>CHANGED_ON, CHANGED_BY</td></tr><tr data-sev="FAIL"><td>COMPONENT</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>FAIL</span></td><td>13</td><td>13</td><td>13</td><td>0</td><td>0</td><td>1</td><td>CHANGED_ON, CHANGED_BY</td></tr><tr data-sev="PASS"><td>PRODUCT</td><td><span class="badge st-good"><i aria-hidden="true">✔</i>PASS</span></td><td>6</td><td>6</td><td>6</td><td>0</td><td>0</td><td>0</td><td>CHANGED_ON, CHANGED_BY</td></tr><tr data-sev="FAIL"><td>PRODUCT_SPEC</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>FAIL</span></td><td>37</td><td>35</td><td>35</td><td>2</td><td>0</td><td>1</td><td>CHANGED_ON, CHANGED_BY</td></tr><tr data-sev="FAIL"><td>SAMPLING_POINT</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>FAIL</span></td><td>12</td><td>13</td><td>12</td><td>0</td><td>1</td><td>0</td><td>CHANGED_ON, CHANGED_BY</td></tr></tbody></table></div></section><section class="card"><h2>Field differences</h2><p class="note">Values are compared after normalisation (95 = 95.0; y = Y for Y/N fields).</p><div class="filter" data-filter-for="tbl-diff"><input type="search" placeholder="Filter rows…" aria-label="Filter"></div><div class="tbl-scroll"><table class="data" id="tbl-diff"><thead><tr><th>table</th><th>key</th><th>field</th><th>source_value</th><th>target_value</th><th>source_row</th></tr></thead><tbody><tr data-sev=""><td>UNITS</td><td>PCT_LC</td><td>DISPLAY_STRING</td><td>% LC</td><td>%LC</td><td>2</td></tr><tr data-sev=""><td>COMPONENT</td><td>WATER_KF | 1 | WATER</td><td>PLACES</td><td>1</td><td>2</td><td>9</td></tr><tr data-sev=""><td>PRODUCT_SPEC</td><td>NXA101_TAB_50 | 1 | ALL | RELEASE | ASSAY_HPLC | ASSAY</td><td>MAX_VALUE</td><td>105.0</td><td>110.0</td><td>11</td></tr></tbody></table></div></section><div class="grid2"><section class="card"><h2>Missing in target</h2><div class="tbl-scroll"><table class="data" id="tbl-miss"><thead><tr><th>table</th><th>key</th><th>source_row</th></tr></thead><tbody><tr data-sev=""><td>PRODUCT_SPEC</td><td>NXB202_SOL | 1 | ALL | RELEASE | TYMC | TYMC</td><td>33</td></tr><tr data-sev=""><td>PRODUCT_SPEC</td><td>EXC_MCC | 1 | ALL | RELEASE | PH | PH</td><td>36</td></tr></tbody></table></div></section><section class="card"><h2>Extra in target</h2><div class="tbl-scroll"><table class="data" id="tbl-extra"><thead><tr><th>table</th><th>key</th><th>target_row</th></tr></thead><tbody><tr data-sev=""><td>SAMPLING_POINT</td><td>EM_R102_SE01</td><td>14</td></tr></tbody></table></div></section></div><footer>Generated 2026-12-07 22:54 by lims-masterdata-toolkit.</footer></div></div><div id="tip" role="tooltip"></div><script>
+(function(){
+ var tip=document.getElementById('tip');
+ document.addEventListener('mousemove',function(e){
+  var t=e.target.closest('[data-tip]');
+  if(!t){tip.style.display='none';return;}
+  tip.textContent=t.getAttribute('data-tip');tip.style.display='block';
+  var x=e.clientX+14,y=e.clientY+14;
+  if(x+tip.offsetWidth>window.innerWidth)x=e.clientX-tip.offsetWidth-14;
+  if(y+tip.offsetHeight>window.innerHeight)y=e.clientY-tip.offsetHeight-14;
+  tip.style.left=x+'px';tip.style.top=y+'px';});
+ document.querySelectorAll('[data-filter-for]').forEach(function(box){
+  var tbl=document.getElementById(box.getAttribute('data-filter-for'));
+  var inp=box.querySelector('input'),sel=box.querySelector('select');
+  function run(){var q=(inp.value||'').toLowerCase(),s=sel?sel.value:'';
+   tbl.querySelectorAll('tbody tr').forEach(function(r){
+    var txt=r.textContent.toLowerCase();
+    var ok=(!q||txt.indexOf(q)>=0)&&(!s||r.getAttribute('data-sev')===s);
+    r.style.display=ok?'':'none';});}
+  inp.addEventListener('input',run);if(sel)sel.addEventListener('change',run);});
+ document.querySelectorAll('table.data th').forEach(function(th,i){
+  th.addEventListener('click',function(){var tb=th.closest('table').tBodies[0];
+   var rows=Array.from(tb.rows),asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+   rows.sort(function(a,b){var x=a.cells[i].textContent,y=b.cells[i].textContent;
+    var nx=parseFloat(x),ny=parseFloat(y);
+    var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:x.localeCompare(y);return asc?c:-c;});
+   rows.forEach(function(r){tb.appendChild(r);});});});
+})();
+</script></body></html>

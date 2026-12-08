@@ -1,0 +1,341 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Audit trail periodic review</title><style>
+.viz-root{color-scheme:light;--surface-1:#ffffff;--page:#f9f9f9;--text-primary:#191919;
+--text-secondary:#666666;--grid:#e7e7e7;--axis:#c2c2c2;--border:rgba(11,11,11,.10);
+--series-1:#257de0;--critical:#dc3c3d;--serious:#f18a59;--warning:#fbb315;--good:#0aac23;--info:#666666;
+--zero:#f3f3f3;--brand:#0f766e;--brand-bg:#ccfbf1;--s1:#b6d5f8;--s2:#84b9f3;--s3:#519ced;--s4:#257de0;--s5:#1b64be;--s6:#0f4a96;--s7:#0e3d7e;
+--ink-on-s-light:#191919;--ink-on-s-dark:#ffffff}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
+--surface-1:#191919;--page:#0b0b0b;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#303030;
+--axis:#474747;--border:rgba(255,255,255,.10);--series-1:#338ced;--zero:#222222;--info:#9c9c9c;--brand:#5eead4;--brand-bg:#134e4a;
+--s1:#0e3d7e;--s2:#1757ac;--s3:#2370cd;--s4:#338ced;--s5:#6aabf1;--s6:#9dc8f7;--s7:#cce3fd;
+--ink-on-s-light:#ffffff;--ink-on-s-dark:#0b0b0b}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#191919;--page:#0b0b0b;
+--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#303030;--axis:#474747;
+--border:rgba(255,255,255,.10);--series-1:#338ced;--zero:#222222;--info:#9c9c9c;
+--s1:#0e3d7e;--s2:#1757ac;--s3:#2370cd;--s4:#338ced;--s5:#6aabf1;--s6:#9dc8f7;--s7:#cce3fd;
+--ink-on-s-light:#ffffff;--ink-on-s-dark:#0b0b0b}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{background:var(--page);color:var(--text-primary);min-height:100vh;
+font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 20px 60px}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:17px;margin:0 0 4px}
+.sub{color:var(--text-secondary);margin:0 0 18px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 24px;
+background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:18px}
+.meta div{font-size:13px;overflow-wrap:anywhere}.meta b{color:var(--text-secondary);font-weight:500}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:18px}
+.note{color:var(--text-secondary);font-size:13px;margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.tile .lbl{color:var(--text-secondary);font-size:13px;display:flex;gap:6px;align-items:center}
+.tile .val{font-size:30px;font-weight:600;margin-top:4px}
+.tile .tsub{color:var(--text-secondary);font-size:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px}
+.badge{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.badge i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;
+border-radius:50%;font-size:11px;font-weight:700;color:#fff}
+.st-critical i{background:var(--critical)}.st-serious i{background:var(--serious)}
+.st-warning i{background:var(--warning);color:#0b0b0b}.st-good i{background:var(--good)}
+.st-info i{background:var(--info)}
+table.data{width:100%;border-collapse:collapse;font-size:13px}
+table.data th{text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--axis);
+padding:6px 8px;position:sticky;top:0;background:var(--surface-1);cursor:pointer}
+table.data td{border-bottom:1px solid var(--grid);padding:6px 8px;vertical-align:top;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data td.wrap{white-space:normal;min-width:200px}
+table.data td.ev{white-space:normal;font-size:12px;max-width:120px;color:var(--text-secondary)}
+.tbl-scroll{max-height:560px;overflow:auto}
+.filter{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.filter input,.filter select{font:inherit;padding:6px 10px;border:1px solid var(--axis);border-radius:8px;
+background:var(--surface-1);color:var(--text-primary);min-width:220px}
+svg text{fill:var(--text-secondary);font:12px system-ui,-apple-system,"Segoe UI",sans-serif}
+svg .val{fill:var(--text-primary)}
+svg .bar{fill:var(--series-1)}
+svg .hit{fill:transparent}
+svg .hit:hover+.bar,svg .bar:hover{opacity:.8}
+.hm td{width:34px;height:26px;text-align:center;font-size:11px;border:2px solid var(--surface-1);border-radius:4px}
+.hm th{font-size:11px;color:var(--text-secondary);font-weight:500;padding:0 4px;text-align:right}
+.hm thead th{text-align:center}
+.hm .z{background:var(--zero);color:transparent}
+.hm .s1{background:var(--s1);color:var(--ink-on-s-light)}.hm .s2{background:var(--s2);color:var(--ink-on-s-light)}
+.hm .s3{background:var(--s3);color:var(--ink-on-s-light)}.hm .s4{background:var(--s4);color:var(--ink-on-s-dark)}
+.hm .s5{background:var(--s5);color:var(--ink-on-s-dark)}.hm .s6{background:var(--s6);color:var(--ink-on-s-dark)}
+.hm .s7{background:var(--s7);color:var(--ink-on-s-dark)}
+.hm .oh{outline:1px dashed var(--axis);outline-offset:-3px}
+.legend{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--text-secondary);margin-top:8px}
+.legend span.sw{width:22px;height:12px;border-radius:3px;display:inline-block}
+#tip{position:fixed;pointer-events:none;background:var(--text-primary);color:var(--surface-1);padding:6px 9px;
+border-radius:6px;font-size:12px;display:none;z-index:9;max-width:320px;white-space:pre-line}
+.signoff{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.signoff div{border-top:1px solid var(--axis);padding-top:6px;color:var(--text-secondary);font-size:12px;margin-top:36px}
+footer{color:var(--text-secondary);font-size:12px;margin-top:24px}
+.brandbar{display:inline-block;font-weight:700;font-size:15px;color:var(--brand);background:var(--brand-bg);
+padding:5px 14px;border-radius:999px;margin-bottom:10px;letter-spacing:.01em}
+.rv select,.rv textarea,.so select,.so textarea,.so input{font:inherit;font-size:13px;color:var(--text-primary);
+background:var(--surface-1);border:1px solid var(--axis);border-radius:6px;padding:6px 8px;width:100%}
+td.rv{white-space:normal;min-width:230px;width:24%}
+td.rv select,td.rv textarea{display:block;width:100%}
+td.rv textarea{margin-top:6px;min-height:52px;resize:vertical;field-sizing:content}
+.rvbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 12px;font-size:13px;color:var(--text-secondary)}
+.rvbar button,.so button{font:inherit;font-size:13px;padding:7px 12px;border-radius:6px;border:1px solid var(--axis);
+background:var(--surface-1);color:var(--text-primary);cursor:pointer}
+.rvbar button.primary{background:var(--text-primary);color:var(--surface-1);border-color:var(--text-primary)}
+.rvbar textarea{width:100%;min-height:120px;font:12px ui-monospace,Consolas,monospace;display:none}
+.so{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 20px}
+.so label{display:grid;gap:4px;font-size:12px;color:var(--text-secondary);font-weight:600}
+.so .wide{grid-column:1/-1}
+.so textarea{min-height:90px;resize:vertical;field-sizing:content}
+@media print{.viz-root{background:#fff}.filter,.rvbar button,.rvbar textarea{display:none!important}
+.tbl-scroll{max-height:none}.rv textarea,.so textarea{border:0;padding:0;resize:none;height:auto}}
+</style></head><body><div class="viz-root" data-store="atr-review:729dee048c32ff9b:p" data-hash="729dee048c32ff9bfd72437a4f2f33b3a99c867253efd74afe214c3204dec6da"><div class="wrap"><div class="brandbar">Arpita Nandi</div><h1>Audit trail periodic review</h1><p class="sub">Rule-based review of LIMS audit trail data</p><div class="meta"><div><b>Audit trail export:</b> audit_trail_export.csv</div><div><b>Export SHA-256:</b> 729dee048c32ff9b…</div><div><b>User list:</b> users.csv</div><div><b>Review period:</b> 2026-11-02 to 2026-11-30</div><div><b>Pseudonymised:</b> yes - user IDs replaced</div></div><div class="tiles"><div class="tile"><div class="lbl">Events reviewed</div><div class="val">1,868</div><div class="tsub">2026-11-02 to 2026-11-30</div></div><div class="tile"><div class="lbl">Users with activity</div><div class="val">13</div></div><div class="tile"><div class="lbl"><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></div><div class="val">8</div><div class="tsub">Possible data integrity breach</div></div><div class="tile"><div class="lbl"><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></div><div class="val">17</div><div class="tsub">Explanation required</div></div><div class="tile"><div class="lbl"><span class="badge st-warning"><i aria-hidden="true">!</i>Minor</span></div><div class="val">5</div><div class="tsub">Check and close</div></div></div><div class="tiles"><div class="tile"><div class="lbl">Results entered</div><div class="val">479</div></div><div class="tile"><div class="lbl">Results approved</div><div class="val">474</div></div><div class="tile"><div class="lbl">Results changed after entry</div><div class="val">9.8 %</div></div><div class="tile"><div class="lbl">Median entry to approval</div><div class="val">5.1 h</div></div></div><div class="grid2"><section class="card"><h2>Findings by rule</h2><svg viewBox="0 0 560 292" width="100%" role="img" aria-label="Findings bar chart"><line x1="260" y1="0" x2="260" y2="292" stroke="var(--axis)" stroke-width="1"/><text x="252" y="19" text-anchor="end">AT03 Record deleted</text><path class="bar" d="M260,6 H506.0 Q510.0,6 510.0,10 V20 Q510.0,24 506.0,24 H260 Z"/><rect class="hit" x="0" y="1.0" width="560" height="28" data-tip="AT03 Record deleted
+Findings: 5"/><text class="val" x="516.0" y="19">5</text><text x="252" y="47" text-anchor="end">AT04 Change without reason</text><path class="bar" d="M260,34 H506.0 Q510.0,34 510.0,38 V48 Q510.0,52 506.0,52 H260 Z"/><rect class="hit" x="0" y="29.0" width="560" height="28" data-tip="AT04 Change without reason
+Findings: 5"/><text class="val" x="516.0" y="47">5</text><text x="252" y="75" text-anchor="end">AT01 Result modified after approval</text><path class="bar" d="M260,62 H456.0 Q460.0,62 460.0,66 V76 Q460.0,80 456.0,80 H260 Z"/><rect class="hit" x="0" y="57.0" width="560" height="28" data-tip="AT01 Result modified after approval
+Findings: 4"/><text class="val" x="466.0" y="75">4</text><text x="252" y="103" text-anchor="end">AT02 Same user entered and reviewed…</text><path class="bar" d="M260,90 H406.0 Q410.0,90 410.0,94 V104 Q410.0,108 406.0,108 H260 Z"/><rect class="hit" x="0" y="85.0" width="560" height="28" data-tip="AT02 Same user entered and reviewed/approved
+Findings: 3"/><text class="val" x="416.0" y="103">3</text><text x="252" y="131" text-anchor="end">AT05 Activity out of working hours</text><path class="bar" d="M260,118 H406.0 Q410.0,118 410.0,122 V132 Q410.0,136 406.0,136 H260 Z"/><rect class="hit" x="0" y="113.0" width="560" height="28" data-tip="AT05 Activity out of working hours
+Findings: 3"/><text class="val" x="416.0" y="131">3</text><text x="252" y="159" text-anchor="end">AT10 Inactive or unknown user accou…</text><path class="bar" d="M260,146 H356.0 Q360.0,146 360.0,150 V160 Q360.0,164 356.0,164 H260 Z"/><rect class="hit" x="0" y="141.0" width="560" height="28" data-tip="AT10 Inactive or unknown user account
+Findings: 2"/><text class="val" x="366.0" y="159">2</text><text x="252" y="187" text-anchor="end">AT06 Repeated failed logins</text><path class="bar" d="M260,174 H356.0 Q360.0,174 360.0,178 V188 Q360.0,192 356.0,192 H260 Z"/><rect class="hit" x="0" y="169.0" width="560" height="28" data-tip="AT06 Repeated failed logins
+Findings: 2"/><text class="val" x="366.0" y="187">2</text><text x="252" y="215" text-anchor="end">AT07 Result changed repeatedly</text><path class="bar" d="M260,202 H356.0 Q360.0,202 360.0,206 V216 Q360.0,220 356.0,220 H260 Z"/><rect class="hit" x="0" y="197.0" width="560" height="28" data-tip="AT07 Result changed repeatedly
+Findings: 2"/><text class="val" x="366.0" y="215">2</text><text x="252" y="243" text-anchor="end">AT08 Privileged account performed G…</text><path class="bar" d="M260,230 H356.0 Q360.0,230 360.0,234 V244 Q360.0,248 356.0,248 H260 Z"/><rect class="hit" x="0" y="225.0" width="560" height="28" data-tip="AT08 Privileged account performed GMP data action
+Findings: 2"/><text class="val" x="366.0" y="243">2</text><text x="252" y="271" text-anchor="end">AT09 Shared or generic account used</text><path class="bar" d="M260,258 H356.0 Q360.0,258 360.0,262 V272 Q360.0,276 356.0,276 H260 Z"/><rect class="hit" x="0" y="253.0" width="560" height="28" data-tip="AT09 Shared or generic account used
+Findings: 2"/><text class="val" x="366.0" y="271">2</text></svg></section><section class="card"><h2>Findings by user</h2><p class="note">Look for patterns: one user with several rule types needs a conversation, not just a CAPA.</p><svg viewBox="0 0 560 292" width="100%" role="img" aria-label="Findings bar chart"><line x1="260" y1="0" x2="260" y2="292" stroke="var(--axis)" stroke-width="1"/><text x="252" y="19" text-anchor="end">USER_005</text><path class="bar" d="M260,6 H506.0 Q510.0,6 510.0,10 V20 Q510.0,24 506.0,24 H260 Z"/><rect class="hit" x="0" y="1.0" width="560" height="28" data-tip="USER_005
+Findings: 6"/><text class="val" x="516.0" y="19">6</text><text x="252" y="47" text-anchor="end">USER_001</text><path class="bar" d="M260,34 H506.0 Q510.0,34 510.0,38 V48 Q510.0,52 506.0,52 H260 Z"/><rect class="hit" x="0" y="29.0" width="560" height="28" data-tip="USER_001
+Findings: 6"/><text class="val" x="516.0" y="47">6</text><text x="252" y="75" text-anchor="end">USER_003</text><path class="bar" d="M260,62 H464.33333333333337 Q468.33333333333337,62 468.33333333333337,66 V76 Q468.33333333333337,80 464.33333333333337,80 H260 Z"/><rect class="hit" x="0" y="57.0" width="560" height="28" data-tip="USER_003
+Findings: 5"/><text class="val" x="474.33333333333337" y="75">5</text><text x="252" y="103" text-anchor="end">USER_004</text><path class="bar" d="M260,90 H381.0 Q385.0,90 385.0,94 V104 Q385.0,108 381.0,108 H260 Z"/><rect class="hit" x="0" y="85.0" width="560" height="28" data-tip="USER_004
+Findings: 3"/><text class="val" x="391.0" y="103">3</text><text x="252" y="131" text-anchor="end">USER_011</text><path class="bar" d="M260,118 H381.0 Q385.0,118 385.0,122 V132 Q385.0,136 381.0,136 H260 Z"/><rect class="hit" x="0" y="113.0" width="560" height="28" data-tip="USER_011
+Findings: 3"/><text class="val" x="391.0" y="131">3</text><text x="252" y="159" text-anchor="end">USER_002</text><path class="bar" d="M260,146 H339.3333333333333 Q343.3333333333333,146 343.3333333333333,150 V160 Q343.3333333333333,164 339.3333333333333,164 H260 Z"/><rect class="hit" x="0" y="141.0" width="560" height="28" data-tip="USER_002
+Findings: 2"/><text class="val" x="349.3333333333333" y="159">2</text><text x="252" y="187" text-anchor="end">LABUSER</text><path class="bar" d="M260,174 H339.3333333333333 Q343.3333333333333,174 343.3333333333333,178 V188 Q343.3333333333333,192 339.3333333333333,192 H260 Z"/><rect class="hit" x="0" y="169.0" width="560" height="28" data-tip="LABUSER
+Findings: 2"/><text class="val" x="349.3333333333333" y="187">2</text><text x="252" y="215" text-anchor="end">USER_010</text><path class="bar" d="M260,202 H297.6666666666667 Q301.6666666666667,202 301.6666666666667,206 V216 Q301.6666666666667,220 297.6666666666667,220 H260 Z"/><rect class="hit" x="0" y="197.0" width="560" height="28" data-tip="USER_010
+Findings: 1"/><text class="val" x="307.6666666666667" y="215">1</text><text x="252" y="243" text-anchor="end">USER_008</text><path class="bar" d="M260,230 H297.6666666666667 Q301.6666666666667,230 301.6666666666667,234 V244 Q301.6666666666667,248 297.6666666666667,248 H260 Z"/><rect class="hit" x="0" y="225.0" width="560" height="28" data-tip="USER_008
+Findings: 1"/><text class="val" x="307.6666666666667" y="243">1</text><text x="252" y="271" text-anchor="end">USER_012</text><path class="bar" d="M260,258 H297.6666666666667 Q301.6666666666667,258 301.6666666666667,262 V272 Q301.6666666666667,276 297.6666666666667,276 H260 Z"/><rect class="hit" x="0" y="253.0" width="560" height="28" data-tip="USER_012
+Findings: 1"/><text class="val" x="307.6666666666667" y="271">1</text></svg></section></div><section class="card"><h2>Activity by weekday and hour</h2><p class="note">Dashed outline = outside working time (06:00-22:00, Mon, Tue, Wed, Thu, Fri). Any colour inside an outlined cell is out-of-hours activity.</p><div style="overflow-x:auto"><table class="hm"><thead><tr><th></th><th>00</th><th>01</th><th>02</th><th>03</th><th>04</th><th>05</th><th>06</th><th>07</th><th>08</th><th>09</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th><th>21</th><th>22</th><th>23</th></tr></thead><tbody><tr><th>Mon</th><td class="z oh" data-tip="Mon 00
+Events: 0"></td><td class="z oh" data-tip="Mon 01
+Events: 0"></td><td class="z oh" data-tip="Mon 02
+Events: 0"></td><td class="z oh" data-tip="Mon 03
+Events: 0"></td><td class="z oh" data-tip="Mon 04
+Events: 0"></td><td class="z oh" data-tip="Mon 05
+Events: 0"></td><td class="s2" data-tip="Mon 06
+Events: 10"></td><td class="s6" data-tip="Mon 07
+Events: 51"></td><td class="s3" data-tip="Mon 08
+Events: 21"></td><td class="s4" data-tip="Mon 09
+Events: 29"></td><td class="s3" data-tip="Mon 10
+Events: 23"></td><td class="s4" data-tip="Mon 11
+Events: 33"></td><td class="s3" data-tip="Mon 12
+Events: 20"></td><td class="s3" data-tip="Mon 13
+Events: 26"></td><td class="s4" data-tip="Mon 14
+Events: 34"></td><td class="s3" data-tip="Mon 15
+Events: 20"></td><td class="s2" data-tip="Mon 16
+Events: 12"></td><td class="s3" data-tip="Mon 17
+Events: 21"></td><td class="s2" data-tip="Mon 18
+Events: 15"></td><td class="s2" data-tip="Mon 19
+Events: 13"></td><td class="s5" data-tip="Mon 20
+Events: 39"></td><td class="z" data-tip="Mon 21
+Events: 0"></td><td class="z oh" data-tip="Mon 22
+Events: 0"></td><td class="z oh" data-tip="Mon 23
+Events: 0"></td></tr><tr><th>Tue</th><td class="z oh" data-tip="Tue 00
+Events: 0"></td><td class="z oh" data-tip="Tue 01
+Events: 0"></td><td class="z oh" data-tip="Tue 02
+Events: 0"></td><td class="z oh" data-tip="Tue 03
+Events: 0"></td><td class="z oh" data-tip="Tue 04
+Events: 0"></td><td class="z oh" data-tip="Tue 05
+Events: 0"></td><td class="s2" data-tip="Tue 06
+Events: 15"></td><td class="s5" data-tip="Tue 07
+Events: 45"></td><td class="s3" data-tip="Tue 08
+Events: 21"></td><td class="s3" data-tip="Tue 09
+Events: 26"></td><td class="s4" data-tip="Tue 10
+Events: 32"></td><td class="s4" data-tip="Tue 11
+Events: 30"></td><td class="s3" data-tip="Tue 12
+Events: 22"></td><td class="s3" data-tip="Tue 13
+Events: 27"></td><td class="s5" data-tip="Tue 14
+Events: 41"></td><td class="s2" data-tip="Tue 15
+Events: 18"></td><td class="s2" data-tip="Tue 16
+Events: 17"></td><td class="s2" data-tip="Tue 17
+Events: 18"></td><td class="s2" data-tip="Tue 18
+Events: 16"></td><td class="s2" data-tip="Tue 19
+Events: 13"></td><td class="s4" data-tip="Tue 20
+Events: 36"></td><td class="z" data-tip="Tue 21
+Events: 0"></td><td class="z oh" data-tip="Tue 22
+Events: 0"></td><td class="z oh" data-tip="Tue 23
+Events: 0"></td></tr><tr><th>Wed</th><td class="z oh" data-tip="Wed 00
+Events: 0"></td><td class="z oh" data-tip="Wed 01
+Events: 0"></td><td class="s1 oh" data-tip="Wed 02
+Events: 3"></td><td class="z oh" data-tip="Wed 03
+Events: 0"></td><td class="z oh" data-tip="Wed 04
+Events: 0"></td><td class="z oh" data-tip="Wed 05
+Events: 0"></td><td class="s2" data-tip="Wed 06
+Events: 13"></td><td class="s5" data-tip="Wed 07
+Events: 38"></td><td class="s2" data-tip="Wed 08
+Events: 10"></td><td class="s3" data-tip="Wed 09
+Events: 25"></td><td class="s5" data-tip="Wed 10
+Events: 40"></td><td class="s4" data-tip="Wed 11
+Events: 37"></td><td class="s4" data-tip="Wed 12
+Events: 34"></td><td class="s4" data-tip="Wed 13
+Events: 31"></td><td class="s4" data-tip="Wed 14
+Events: 33"></td><td class="s3" data-tip="Wed 15
+Events: 24"></td><td class="s3" data-tip="Wed 16
+Events: 26"></td><td class="s2" data-tip="Wed 17
+Events: 18"></td><td class="s2" data-tip="Wed 18
+Events: 14"></td><td class="s2" data-tip="Wed 19
+Events: 13"></td><td class="s4" data-tip="Wed 20
+Events: 33"></td><td class="z" data-tip="Wed 21
+Events: 0"></td><td class="z oh" data-tip="Wed 22
+Events: 0"></td><td class="z oh" data-tip="Wed 23
+Events: 0"></td></tr><tr><th>Thu</th><td class="z oh" data-tip="Thu 00
+Events: 0"></td><td class="z oh" data-tip="Thu 01
+Events: 0"></td><td class="z oh" data-tip="Thu 02
+Events: 0"></td><td class="z oh" data-tip="Thu 03
+Events: 0"></td><td class="z oh" data-tip="Thu 04
+Events: 0"></td><td class="z oh" data-tip="Thu 05
+Events: 0"></td><td class="s1" data-tip="Thu 06
+Events: 7"></td><td class="s5" data-tip="Thu 07
+Events: 40"></td><td class="s1" data-tip="Thu 08
+Events: 7"></td><td class="s2" data-tip="Thu 09
+Events: 13"></td><td class="s2" data-tip="Thu 10
+Events: 12"></td><td class="s2" data-tip="Thu 11
+Events: 12"></td><td class="s2" data-tip="Thu 12
+Events: 10"></td><td class="s3" data-tip="Thu 13
+Events: 22"></td><td class="s3" data-tip="Thu 14
+Events: 22"></td><td class="s3" data-tip="Thu 15
+Events: 25"></td><td class="s3" data-tip="Thu 16
+Events: 21"></td><td class="s4" data-tip="Thu 17
+Events: 32"></td><td class="s4" data-tip="Thu 18
+Events: 36"></td><td class="s3" data-tip="Thu 19
+Events: 21"></td><td class="s7" data-tip="Thu 20
+Events: 56"></td><td class="z" data-tip="Thu 21
+Events: 0"></td><td class="z oh" data-tip="Thu 22
+Events: 0"></td><td class="z oh" data-tip="Thu 23
+Events: 0"></td></tr><tr><th>Fri</th><td class="z oh" data-tip="Fri 00
+Events: 0"></td><td class="z oh" data-tip="Fri 01
+Events: 0"></td><td class="z oh" data-tip="Fri 02
+Events: 0"></td><td class="z oh" data-tip="Fri 03
+Events: 0"></td><td class="z oh" data-tip="Fri 04
+Events: 0"></td><td class="z oh" data-tip="Fri 05
+Events: 0"></td><td class="s2" data-tip="Fri 06
+Events: 13"></td><td class="s6" data-tip="Fri 07
+Events: 55"></td><td class="s2" data-tip="Fri 08
+Events: 12"></td><td class="s3" data-tip="Fri 09
+Events: 20"></td><td class="s2" data-tip="Fri 10
+Events: 17"></td><td class="s4" data-tip="Fri 11
+Events: 35"></td><td class="s2" data-tip="Fri 12
+Events: 12"></td><td class="s3" data-tip="Fri 13
+Events: 23"></td><td class="s3" data-tip="Fri 14
+Events: 24"></td><td class="s3" data-tip="Fri 15
+Events: 27"></td><td class="s3" data-tip="Fri 16
+Events: 20"></td><td class="s4" data-tip="Fri 17
+Events: 34"></td><td class="s3" data-tip="Fri 18
+Events: 26"></td><td class="s3" data-tip="Fri 19
+Events: 21"></td><td class="s6" data-tip="Fri 20
+Events: 52"></td><td class="z" data-tip="Fri 21
+Events: 0"></td><td class="z oh" data-tip="Fri 22
+Events: 0"></td><td class="z oh" data-tip="Fri 23
+Events: 0"></td></tr><tr><th>Sat</th><td class="z oh" data-tip="Sat 00
+Events: 0"></td><td class="z oh" data-tip="Sat 01
+Events: 0"></td><td class="z oh" data-tip="Sat 02
+Events: 0"></td><td class="z oh" data-tip="Sat 03
+Events: 0"></td><td class="z oh" data-tip="Sat 04
+Events: 0"></td><td class="z oh" data-tip="Sat 05
+Events: 0"></td><td class="z oh" data-tip="Sat 06
+Events: 0"></td><td class="z oh" data-tip="Sat 07
+Events: 0"></td><td class="z oh" data-tip="Sat 08
+Events: 0"></td><td class="z oh" data-tip="Sat 09
+Events: 0"></td><td class="s1 oh" data-tip="Sat 10
+Events: 3"></td><td class="z oh" data-tip="Sat 11
+Events: 0"></td><td class="z oh" data-tip="Sat 12
+Events: 0"></td><td class="z oh" data-tip="Sat 13
+Events: 0"></td><td class="z oh" data-tip="Sat 14
+Events: 0"></td><td class="z oh" data-tip="Sat 15
+Events: 0"></td><td class="z oh" data-tip="Sat 16
+Events: 0"></td><td class="z oh" data-tip="Sat 17
+Events: 0"></td><td class="z oh" data-tip="Sat 18
+Events: 0"></td><td class="z oh" data-tip="Sat 19
+Events: 0"></td><td class="z oh" data-tip="Sat 20
+Events: 0"></td><td class="z oh" data-tip="Sat 21
+Events: 0"></td><td class="z oh" data-tip="Sat 22
+Events: 0"></td><td class="z oh" data-tip="Sat 23
+Events: 0"></td></tr><tr><th>Sun</th><td class="z oh" data-tip="Sun 00
+Events: 0"></td><td class="z oh" data-tip="Sun 01
+Events: 0"></td><td class="z oh" data-tip="Sun 02
+Events: 0"></td><td class="z oh" data-tip="Sun 03
+Events: 0"></td><td class="z oh" data-tip="Sun 04
+Events: 0"></td><td class="z oh" data-tip="Sun 05
+Events: 0"></td><td class="z oh" data-tip="Sun 06
+Events: 0"></td><td class="z oh" data-tip="Sun 07
+Events: 0"></td><td class="z oh" data-tip="Sun 08
+Events: 0"></td><td class="z oh" data-tip="Sun 09
+Events: 0"></td><td class="z oh" data-tip="Sun 10
+Events: 0"></td><td class="z oh" data-tip="Sun 11
+Events: 0"></td><td class="z oh" data-tip="Sun 12
+Events: 0"></td><td class="z oh" data-tip="Sun 13
+Events: 0"></td><td class="z oh" data-tip="Sun 14
+Events: 0"></td><td class="z oh" data-tip="Sun 15
+Events: 0"></td><td class="z oh" data-tip="Sun 16
+Events: 0"></td><td class="z oh" data-tip="Sun 17
+Events: 0"></td><td class="z oh" data-tip="Sun 18
+Events: 0"></td><td class="z oh" data-tip="Sun 19
+Events: 0"></td><td class="z oh" data-tip="Sun 20
+Events: 0"></td><td class="z oh" data-tip="Sun 21
+Events: 0"></td><td class="z oh" data-tip="Sun 22
+Events: 0"></td><td class="s1 oh" data-tip="Sun 23
+Events: 2"></td></tr></tbody></table></div><div class="legend">Fewer<span class="sw" style="background:var(--zero)"></span><span class="sw" style="background:var(--s1)"></span><span class="sw" style="background:var(--s2)"></span><span class="sw" style="background:var(--s3)"></span><span class="sw" style="background:var(--s4)"></span><span class="sw" style="background:var(--s5)"></span><span class="sw" style="background:var(--s6)"></span><span class="sw" style="background:var(--s7)"></span>More (Events, max 56)</div></section><section class="card"><h2>Findings</h2><p class="note">Assess every finding and add a comment (justification, deviation or CAPA reference). Comments are kept in this browser for this export only: export them or print to PDF for the review record. The Excel worksheet has the same columns. Event IDs link to its Evidence_Events sheet.</p><div class="rvbar"><span id="rv-progress"></span><span>·</span><span id="rv-status">Comments are saved in this browser only.</span><button type="button" class="primary" id="rv-export">Export comments (CSV)</button><button type="button" id="rv-copy">Copy as CSV</button><button type="button" id="rv-print">Print / save as PDF</button><textarea id="rv-csv" readonly aria-label="Exported comments"></textarea></div><div class="filter" data-filter-for="tbl-f"><input type="search" placeholder="Filter rows…" aria-label="Filter"><select aria-label="Severity"><option value="">All severities</option><option value="Critical">Critical</option><option value="Major">Major</option><option value="Minor">Minor</option></select></div><div class="tbl-scroll"><table class="data" id="tbl-f"><thead><tr><th>ID</th><th>Rule</th><th>Severity</th><th>User</th><th>Day</th><th>Record</th><th>Details</th><th>Events</th><th data-nosort>Assessment and Reviewer comment</th></tr></thead><tbody><tr data-sev="Critical" data-fid="F001"><td>F001</td><td>AT01</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>USER_003</td><td>2026-11-10</td><td>R-200115</td><td class="wrap">PH changed 5.0 -&gt; 5.1 after approval on 2026-11-09 07:13. Reason: Recalculated after QA query</td><td class="ev">E100545</td><td class="rv"><select data-rk="F001|assessment" aria-label="Assessment for F001"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F001|comment" rows="2" aria-label="Reviewer comment for F001" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Critical" data-fid="F002"><td>F002</td><td>AT01</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>USER_004</td><td>2026-11-12</td><td>R-200203</td><td class="wrap">ASSAY changed 96.1 -&gt; 103.9 after approval on 2026-11-12 14:33. Reason: Recalculated after QA query</td><td class="ev">E100802</td><td class="rv"><select data-rk="F002|assessment" aria-label="Assessment for F002"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F002|comment" rows="2" aria-label="Reviewer comment for F002" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Critical" data-fid="F003"><td>F003</td><td>AT01</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>USER_005</td><td>2026-11-16</td><td>R-200232</td><td class="wrap">PH changed 4.8 -&gt; 4.6 after approval on 2026-11-13 20:11. Reason: Recalculated after QA query</td><td class="ev">E100940</td><td class="rv"><select data-rk="F003|assessment" aria-label="Assessment for F003"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F003|comment" rows="2" aria-label="Reviewer comment for F003" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Critical" data-fid="F004"><td>F004</td><td>AT01</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>USER_001</td><td>2026-11-16</td><td>R-200225</td><td class="wrap">IMPURITY_A changed 0.11 -&gt; 0.08 after approval on 2026-11-13 15:11. Reason: Recalculated after QA query</td><td class="ev">E100941</td><td class="rv"><select data-rk="F004|assessment" aria-label="Assessment for F004"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F004|comment" rows="2" aria-label="Reviewer comment for F004" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Critical" data-fid="F005"><td>F005</td><td>AT02</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>USER_004</td><td>2026-11-03</td><td>R-200040</td><td class="wrap">USER_004 performed enter + review on the same result</td><td class="ev">E100117, E100130</td><td class="rv"><select data-rk="F005|assessment" aria-label="Assessment for F005"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F005|comment" rows="2" aria-label="Reviewer comment for F005" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Critical" data-fid="F006"><td>F006</td><td>AT02</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>USER_005</td><td>2026-11-06</td><td>R-200111</td><td class="wrap">USER_005 performed enter + review on the same result</td><td class="ev">E100410, E100424</td><td class="rv"><select data-rk="F006|assessment" aria-label="Assessment for F006"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F006|comment" rows="2" aria-label="Reviewer comment for F006" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Critical" data-fid="F007"><td>F007</td><td>AT02</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>USER_003</td><td>2026-11-19</td><td>R-200299</td><td class="wrap">USER_003 performed enter + review on the same result</td><td class="ev">E101218, E101241</td><td class="rv"><select data-rk="F007|assessment" aria-label="Assessment for F007"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F007|comment" rows="2" aria-label="Reviewer comment for F007" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Critical" data-fid="F008"><td>F008</td><td>AT10</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>USER_010</td><td>2026-11-20</td><td></td><td class="wrap">Inactive account used: 3 event(s): LOGIN, LOGOUT, RESULT_ENTER</td><td class="ev">E101282, E101283, E101284</td><td class="rv"><select data-rk="F008|assessment" aria-label="Assessment for F008"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F008|comment" rows="2" aria-label="Reviewer comment for F008" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F009"><td>F009</td><td>AT03</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_003</td><td>2026-11-03</td><td>R-200469</td><td class="wrap">RECORD_DELETE on RESULT R-200469 (value 103.5). Reason: (none)</td><td class="ev">E100140</td><td class="rv"><select data-rk="F009|assessment" aria-label="Assessment for F009"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F009|comment" rows="2" aria-label="Reviewer comment for F009" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F010"><td>F010</td><td>AT03</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_001</td><td>2026-11-10</td><td>R-200471</td><td class="wrap">RECORD_DELETE on RESULT R-200471 (value 100.2). Reason: (none)</td><td class="ev">E100574</td><td class="rv"><select data-rk="F010|assessment" aria-label="Assessment for F010"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F010|comment" rows="2" aria-label="Reviewer comment for F010" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F011"><td>F011</td><td>AT03</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_002</td><td>2026-11-12</td><td>R-200470</td><td class="wrap">RECORD_DELETE on RESULT R-200470 (value 96.6). Reason: (none)</td><td class="ev">E100770</td><td class="rv"><select data-rk="F011|assessment" aria-label="Assessment for F011"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F011|comment" rows="2" aria-label="Reviewer comment for F011" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F012"><td>F012</td><td>AT04</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_005</td><td>2026-11-03</td><td>R-200033</td><td class="wrap">PH changed 4.8 -&gt; 4.9 without reason</td><td class="ev">E100175</td><td class="rv"><select data-rk="F012|assessment" aria-label="Assessment for F012"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F012|comment" rows="2" aria-label="Reviewer comment for F012" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F013"><td>F013</td><td>AT04</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_003</td><td>2026-11-05</td><td>R-200080</td><td class="wrap">WATER changed 1.4 -&gt; 4.4 without reason</td><td class="ev">E100331</td><td class="rv"><select data-rk="F013|assessment" aria-label="Assessment for F013"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F013|comment" rows="2" aria-label="Reviewer comment for F013" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F014"><td>F014</td><td>AT04</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_001</td><td>2026-11-06</td><td>R-200106</td><td class="wrap">DISSOLUTION changed 85 -&gt; 94 without reason</td><td class="ev">E100388</td><td class="rv"><select data-rk="F014|assessment" aria-label="Assessment for F014"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F014|comment" rows="2" aria-label="Reviewer comment for F014" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F015"><td>F015</td><td>AT04</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_001</td><td>2026-11-06</td><td>R-200107</td><td class="wrap">IMPURITY_A changed 0.05 -&gt; 0.15 without reason</td><td class="ev">E100390</td><td class="rv"><select data-rk="F015|assessment" aria-label="Assessment for F015"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F015|comment" rows="2" aria-label="Reviewer comment for F015" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F016"><td>F016</td><td>AT04</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_005</td><td>2026-11-17</td><td>R-200273</td><td class="wrap">PH changed 4.8 -&gt; 5.0 without reason</td><td class="ev">E101042</td><td class="rv"><select data-rk="F016|assessment" aria-label="Assessment for F016"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F016|comment" rows="2" aria-label="Reviewer comment for F016" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F017"><td>F017</td><td>AT06</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_002</td><td>2026-11-06</td><td></td><td class="wrap">4 failed logins within 6 minutes</td><td class="ev">E100397, E100399, E100400, E100402</td><td class="rv"><select data-rk="F017|assessment" aria-label="Assessment for F017"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F017|comment" rows="2" aria-label="Reviewer comment for F017" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F018"><td>F018</td><td>AT06</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_008</td><td>2026-11-13</td><td></td><td class="wrap">4 failed logins within 6 minutes</td><td class="ev">E100862, E100863, E100866, E100868</td><td class="rv"><select data-rk="F018|assessment" aria-label="Assessment for F018"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F018|comment" rows="2" aria-label="Reviewer comment for F018" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F019"><td>F019</td><td>AT07</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_005</td><td>2026-11-02</td><td>R-200002</td><td class="wrap">3 changes: 0.05 -&gt; 0.12 -&gt; 0.16 -&gt; 0.03</td><td class="ev">E100011, E100012, E100015</td><td class="rv"><select data-rk="F019|assessment" aria-label="Assessment for F019"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F019|comment" rows="2" aria-label="Reviewer comment for F019" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F020"><td>F020</td><td>AT07</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_001</td><td>2026-11-18</td><td>R-200278</td><td class="wrap">3 changes: 0.16 -&gt; 0.13 -&gt; 0.03 -&gt; 0.17</td><td class="ev">E101121, E101123, E101124</td><td class="rv"><select data-rk="F020|assessment" aria-label="Assessment for F020"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F020|comment" rows="2" aria-label="Reviewer comment for F020" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F021"><td>F021</td><td>AT08</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_011</td><td>2026-11-04</td><td>R-200068</td><td class="wrap">RESULT_MODIFY on R-200068 by privileged account (PH 5.0 -&gt; 4.7)</td><td class="ev">E100275</td><td class="rv"><select data-rk="F021|assessment" aria-label="Assessment for F021"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F021|comment" rows="2" aria-label="Reviewer comment for F021" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F022"><td>F022</td><td>AT08</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_011</td><td>2026-11-19</td><td>R-200476</td><td class="wrap">RESULT_ENTER on R-200476 by privileged account (PH  -&gt; 4.9)</td><td class="ev">E101206</td><td class="rv"><select data-rk="F022|assessment" aria-label="Assessment for F022"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F022|comment" rows="2" aria-label="Reviewer comment for F022" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F023"><td>F023</td><td>AT09</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>LABUSER</td><td>2026-11-09</td><td></td><td class="wrap">3 event(s): LOGIN, LOGOUT, RESULT_ENTER</td><td class="ev">E100481, E100482, E100488</td><td class="rv"><select data-rk="F023|assessment" aria-label="Assessment for F023"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F023|comment" rows="2" aria-label="Reviewer comment for F023" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F024"><td>F024</td><td>AT09</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>LABUSER</td><td>2026-11-16</td><td></td><td class="wrap">3 event(s): LOGIN, LOGOUT, RESULT_ENTER</td><td class="ev">E100957, E100958, E100963</td><td class="rv"><select data-rk="F024|assessment" aria-label="Assessment for F024"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F024|comment" rows="2" aria-label="Reviewer comment for F024" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Major" data-fid="F025"><td>F025</td><td>AT10</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>USER_012</td><td>2026-11-20</td><td></td><td class="wrap">User ID not in user list: LOGIN_FAILED</td><td class="ev">E101324</td><td class="rv"><select data-rk="F025|assessment" aria-label="Assessment for F025"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F025|comment" rows="2" aria-label="Reviewer comment for F025" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Minor" data-fid="F026"><td>F026</td><td>AT03</td><td><span class="badge st-warning"><i aria-hidden="true">!</i>Minor</span></td><td>USER_005</td><td>2026-11-17</td><td>R-200473</td><td class="wrap">RECORD_DELETE on RESULT R-200473 (value 104.3). Reason: Sample logged in twice, duplicate removed</td><td class="ev">E101047</td><td class="rv"><select data-rk="F026|assessment" aria-label="Assessment for F026"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F026|comment" rows="2" aria-label="Reviewer comment for F026" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Minor" data-fid="F027"><td>F027</td><td>AT03</td><td><span class="badge st-warning"><i aria-hidden="true">!</i>Minor</span></td><td>USER_003</td><td>2026-11-18</td><td>R-200472</td><td class="wrap">RECORD_DELETE on RESULT R-200472 (value 99.3). Reason: Sample logged in twice, duplicate removed</td><td class="ev">E101130</td><td class="rv"><select data-rk="F027|assessment" aria-label="Assessment for F027"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F027|comment" rows="2" aria-label="Reviewer comment for F027" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Minor" data-fid="F028"><td>F028</td><td>AT05</td><td><span class="badge st-warning"><i aria-hidden="true">!</i>Minor</span></td><td>USER_001</td><td>2026-11-14</td><td></td><td class="wrap">3 event(s) on Saturday between 10:05 and 10:55: LOGIN, LOGOUT, RESULT_ENTER</td><td class="ev">E100931, E100932, E100933</td><td class="rv"><select data-rk="F028|assessment" aria-label="Assessment for F028"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F028|comment" rows="2" aria-label="Reviewer comment for F028" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Minor" data-fid="F029"><td>F029</td><td>AT05</td><td><span class="badge st-warning"><i aria-hidden="true">!</i>Minor</span></td><td>USER_004</td><td>2026-11-18</td><td></td><td class="wrap">3 event(s) on Wednesday between 02:14 and 02:44: LOGIN, LOGOUT, RESULT_ENTER</td><td class="ev">E101099, E101100, E101101</td><td class="rv"><select data-rk="F029|assessment" aria-label="Assessment for F029"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F029|comment" rows="2" aria-label="Reviewer comment for F029" placeholder="Reviewer comment…"></textarea></td></tr><tr data-sev="Minor" data-fid="F030"><td>F030</td><td>AT05</td><td><span class="badge st-warning"><i aria-hidden="true">!</i>Minor</span></td><td>USER_011</td><td>2026-11-22</td><td></td><td class="wrap">2 event(s) on Sunday between 23:40 and 23:44: LOGIN, SPEC_MODIFY</td><td class="ev">E101378, E101379</td><td class="rv"><select data-rk="F030|assessment" aria-label="Assessment for F030"><option value="">Assessment…</option><option value="No impact - justified">No impact - justified</option><option value="Deviation raised">Deviation raised</option><option value="Needs investigation">Needs investigation</option><option value="Open">Open</option></select><textarea data-rk="F030|comment" rows="2" aria-label="Reviewer comment for F030" placeholder="Reviewer comment…"></textarea></td></tr></tbody></table></div></section><section class="card"><h2>Rules applied</h2><div class="tbl-scroll"><table class="data" id="tbl-r"><thead><tr><th>Rule</th><th>Check</th><th>Default severity</th><th>Regulatory context</th></tr></thead><tbody><tr data-sev="Critical"><td>AT01</td><td>Result modified after approval</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>EU GMP Annex 11 §9; 21 CFR 11.10(e)</td></tr><tr data-sev="Critical"><td>AT02</td><td>Same user entered and reviewed/approved</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>EU GMP Annex 11 §12; 21 CFR 11.10(g)</td></tr><tr data-sev="Major"><td>AT03</td><td>Record deleted</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>EU GMP Annex 11 §9; ALCOA+ (complete)</td></tr><tr data-sev="Major"><td>AT04</td><td>Change without reason</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>EU GMP Annex 11 §9</td></tr><tr data-sev="Minor"><td>AT05</td><td>Activity out of working hours</td><td><span class="badge st-warning"><i aria-hidden="true">!</i>Minor</span></td><td>Data integrity review practice</td></tr><tr data-sev="Major"><td>AT06</td><td>Repeated failed logins</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>EU GMP Annex 11 §12; 21 CFR 11.300(d)</td></tr><tr data-sev="Major"><td>AT07</td><td>Result changed repeatedly</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>Data integrity review practice (testing into compliance)</td></tr><tr data-sev="Major"><td>AT08</td><td>Privileged account performed GMP data action</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>EU GMP Annex 11 §12</td></tr><tr data-sev="Major"><td>AT09</td><td>Shared or generic account used</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>EU GMP Annex 11 §12; 21 CFR 11.100(a)</td></tr><tr data-sev="Critical"><td>AT10</td><td>Inactive or unknown user account</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>EU GMP Annex 11 §12; 21 CFR 11.10(d)</td></tr></tbody></table></div></section><section class="card"><h2>Review sign-off</h2><p class="note">Conclusion and comments are included in the CSV export and in the printout. Sign the printed or PDF record, or use your electronic approval workflow.</p><div class="so"><label class="wide">Overall conclusion<select data-rk="signoff|conclusion"><option value="">Select…</option><option value="No findings requiring action">No findings requiring action</option><option value="All findings justified - no impact on data integrity">All findings justified - no impact on data integrity</option><option value="Deviations raised - see references">Deviations raised - see references</option><option value="Investigation required before closure">Investigation required before closure</option></select></label><label class="wide">Review comments<textarea data-rk="signoff|review_comments" placeholder="Summary of the review: scope covered, findings assessed, deviations or CAPAs raised, patterns across users or periods, follow-up actions."></textarea></label><label>Reviewed by<input data-rk="signoff|reviewed_by" placeholder="Name, role"></label><label>Review date<input type="date" data-rk="signoff|review_date"></label><label class="wide">QA comments<textarea data-rk="signoff|qa_comments" placeholder="QA assessment of the review and its conclusion."></textarea></label><label>QA approved by<input data-rk="signoff|qa_approved_by" placeholder="Name, role"></label><label>QA approval date<input type="date" data-rk="signoff|qa_date"></label></div><div class="signoff"><div>Reviewer signature</div><div>QA signature</div></div></section><footer>Generated 2026-12-08 08:41 by lims-audit-trail-review.</footer></div></div><div id="tip" role="tooltip"></div><script>
+(function(){
+ var tip=document.getElementById('tip');
+ document.addEventListener('mousemove',function(e){
+  var t=e.target.closest('[data-tip]');
+  if(!t){tip.style.display='none';return;}
+  tip.textContent=t.getAttribute('data-tip');tip.style.display='block';
+  var x=e.clientX+14,y=e.clientY+14;
+  if(x+tip.offsetWidth>window.innerWidth)x=e.clientX-tip.offsetWidth-14;
+  if(y+tip.offsetHeight>window.innerHeight)y=e.clientY-tip.offsetHeight-14;
+  tip.style.left=x+'px';tip.style.top=y+'px';});
+ document.querySelectorAll('[data-filter-for]').forEach(function(box){
+  var tbl=document.getElementById(box.getAttribute('data-filter-for'));
+  var inp=box.querySelector('input'),sel=box.querySelector('select');
+  function run(){var q=(inp.value||'').toLowerCase(),s=sel?sel.value:'';
+   tbl.querySelectorAll('tbody tr').forEach(function(r){
+    var txt=r.textContent.toLowerCase();
+    var ok=(!q||txt.indexOf(q)>=0)&&(!s||r.getAttribute('data-sev')===s);
+    r.style.display=ok?'':'none';});}
+  inp.addEventListener('input',run);if(sel)sel.addEventListener('change',run);});
+ document.querySelectorAll('table.data th').forEach(function(th,i){
+  if(th.hasAttribute('data-nosort'))return;
+  th.addEventListener('click',function(){var tb=th.closest('table').tBodies[0];
+   var rows=Array.from(tb.rows),asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+   rows.sort(function(a,b){var x=a.cells[i].textContent,y=b.cells[i].textContent;
+    var nx=parseFloat(x),ny=parseFloat(y);
+    var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:x.localeCompare(y);return asc?c:-c;});
+   rows.forEach(function(r){tb.appendChild(r);});});});
+ /* ---- reviewer input: saved per export in this browser, exported as CSV ---- */
+ var root=document.querySelector('.viz-root'),ns=root&&root.getAttribute('data-store');
+ var fields=document.querySelectorAll('[data-rk]');
+ if(!ns||!fields.length)return;
+ var st={};try{st=JSON.parse(localStorage.getItem(ns)||'{}')}catch(e){st={}}
+ var status=document.getElementById('rv-status'),prog=document.getElementById('rv-progress');
+ function grow(el){if(el.tagName==='TEXTAREA'){el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px';}}
+ function progress(){if(!prog)return;var s=document.querySelectorAll('select[data-rk$="|assessment"]'),n=0;
+  s.forEach(function(x){if(x.value)n++;});prog.textContent=n+' of '+s.length+' findings assessed';}
+ function save(){try{localStorage.setItem(ns,JSON.stringify(st));
+   if(status)status.textContent='Saved in this browser at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+  catch(e){if(status)status.textContent='Not saved: browser storage is off. Export before closing.';}}
+ fields.forEach(function(el){if(st[el.dataset.rk]!=null)el.value=st[el.dataset.rk];grow(el);
+  el.addEventListener('input',function(){st[el.dataset.rk]=el.value;grow(el);progress();save();});
+  el.addEventListener('change',function(){st[el.dataset.rk]=el.value;progress();save();});});
+ progress();
+ function q(v){v=(v==null?'':String(v));return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+ function csv(){var out=[['finding_id','rule','severity','user','day','record','assessment','reviewer_comment'].join(',')];
+  document.querySelectorAll('tr[data-fid]').forEach(function(r){var id=r.getAttribute('data-fid'),c=r.cells;
+   out.push([id,c[1].textContent,r.getAttribute('data-sev'),c[3].textContent,c[4].textContent,c[5].textContent,
+    st[id+'|assessment']||'',st[id+'|comment']||''].map(q).join(','));});
+  out.push('');out.push('sign_off_field,value');
+  document.querySelectorAll('[data-rk^="signoff|"]').forEach(function(el){out.push([el.dataset.rk.split('|')[1],el.value].map(q).join(','));});
+  out.push(['export_sha256',root.getAttribute('data-hash')||''].map(q).join(','));
+  return out.join('\n');}
+ var ex=document.getElementById('rv-export'),box=document.getElementById('rv-csv'),cp=document.getElementById('rv-copy'),pr=document.getElementById('rv-print');
+ if(ex)ex.addEventListener('click',function(){var t=csv();
+  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));
+   a.download='audit_trail_review_comments.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){}
+  if(box){box.value=t;box.style.display='block';}});
+ if(cp)cp.addEventListener('click',function(){var t=csv();if(box){box.value=t;box.style.display='block';}
+  try{navigator.clipboard.writeText(t).then(function(){cp.textContent='Copied';setTimeout(function(){cp.textContent='Copy as CSV'},1500)},function(){});}catch(e){}});
+ if(pr)pr.addEventListener('click',function(){try{window.print()}catch(e){}});
+})();
+</script></body></html>

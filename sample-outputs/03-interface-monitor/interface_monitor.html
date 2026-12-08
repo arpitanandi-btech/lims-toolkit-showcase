@@ -1,0 +1,287 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Instrument interface monitoring</title><style>
+.viz-root{color-scheme:light;--surface-1:#ffffff;--page:#f9f9f9;--text-primary:#191919;
+--text-secondary:#666666;--grid:#e7e7e7;--axis:#c2c2c2;--border:rgba(11,11,11,.10);
+--series-1:#257de0;--critical:#dc3c3d;--serious:#f18a59;--warning:#fbb315;--good:#0aac23;--info:#666666;
+--zero:#f3f3f3;--brand:#0f766e;--brand-bg:#ccfbf1;--s1:#b6d5f8;--s2:#84b9f3;--s3:#519ced;--s4:#257de0;--s5:#1b64be;--s6:#0f4a96;--s7:#0e3d7e;
+--ink-on-s-light:#191919;--ink-on-s-dark:#ffffff}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
+--surface-1:#191919;--page:#0b0b0b;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#303030;
+--axis:#474747;--border:rgba(255,255,255,.10);--series-1:#338ced;--zero:#222222;--info:#9c9c9c;--brand:#5eead4;--brand-bg:#134e4a;
+--s1:#0e3d7e;--s2:#1757ac;--s3:#2370cd;--s4:#338ced;--s5:#6aabf1;--s6:#9dc8f7;--s7:#cce3fd;
+--ink-on-s-light:#ffffff;--ink-on-s-dark:#0b0b0b}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#191919;--page:#0b0b0b;
+--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#303030;--axis:#474747;
+--border:rgba(255,255,255,.10);--series-1:#338ced;--zero:#222222;--info:#9c9c9c;
+--s1:#0e3d7e;--s2:#1757ac;--s3:#2370cd;--s4:#338ced;--s5:#6aabf1;--s6:#9dc8f7;--s7:#cce3fd;
+--ink-on-s-light:#ffffff;--ink-on-s-dark:#0b0b0b}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{background:var(--page);color:var(--text-primary);min-height:100vh;
+font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:28px 20px 60px}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:24px;margin:0 0 4px}
+h2{font-size:17px;margin:0 0 4px}
+.sub{color:var(--text-secondary);margin:0 0 18px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 24px;
+background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin-bottom:18px}
+.meta div{font-size:13px;overflow-wrap:anywhere}.meta b{color:var(--text-secondary);font-weight:500}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:18px}
+.note{color:var(--text-secondary);font-size:13px;margin:0 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.tile .lbl{color:var(--text-secondary);font-size:13px;display:flex;gap:6px;align-items:center}
+.tile .val{font-size:30px;font-weight:600;margin-top:4px}
+.tile .tsub{color:var(--text-secondary);font-size:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px}
+.badge{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.badge i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;
+border-radius:50%;font-size:11px;font-weight:700;color:#fff}
+.st-critical i{background:var(--critical)}.st-serious i{background:var(--serious)}
+.st-warning i{background:var(--warning);color:#0b0b0b}.st-good i{background:var(--good)}
+.st-info i{background:var(--info)}
+table.data{width:100%;border-collapse:collapse;font-size:13px}
+table.data th{text-align:left;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--axis);
+padding:6px 8px;position:sticky;top:0;background:var(--surface-1);cursor:pointer}
+table.data td{border-bottom:1px solid var(--grid);padding:6px 8px;vertical-align:top;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.data td.wrap{white-space:normal;min-width:200px}
+table.data td.ev{white-space:normal;font-size:12px;max-width:120px;color:var(--text-secondary)}
+.tbl-scroll{max-height:560px;overflow:auto}
+.filter{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.filter input,.filter select{font:inherit;padding:6px 10px;border:1px solid var(--axis);border-radius:8px;
+background:var(--surface-1);color:var(--text-primary);min-width:220px}
+svg text{fill:var(--text-secondary);font:12px system-ui,-apple-system,"Segoe UI",sans-serif}
+svg .val{fill:var(--text-primary)}
+svg .bar{fill:var(--series-1)}
+svg .hit{fill:transparent}
+svg .hit:hover+.bar,svg .bar:hover{opacity:.8}
+.hm td{width:34px;height:26px;text-align:center;font-size:11px;border:2px solid var(--surface-1);border-radius:4px}
+.hm th{font-size:11px;color:var(--text-secondary);font-weight:500;padding:0 4px;text-align:right}
+.hm thead th{text-align:center}
+.hm .z{background:var(--zero);color:transparent}
+.hm .s1{background:var(--s1);color:var(--ink-on-s-light)}.hm .s2{background:var(--s2);color:var(--ink-on-s-light)}
+.hm .s3{background:var(--s3);color:var(--ink-on-s-light)}.hm .s4{background:var(--s4);color:var(--ink-on-s-dark)}
+.hm .s5{background:var(--s5);color:var(--ink-on-s-dark)}.hm .s6{background:var(--s6);color:var(--ink-on-s-dark)}
+.hm .s7{background:var(--s7);color:var(--ink-on-s-dark)}
+.hm .oh{outline:1px dashed var(--axis);outline-offset:-3px}
+.legend{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--text-secondary);margin-top:8px}
+.legend span.sw{width:22px;height:12px;border-radius:3px;display:inline-block}
+#tip{position:fixed;pointer-events:none;background:var(--text-primary);color:var(--surface-1);padding:6px 9px;
+border-radius:6px;font-size:12px;display:none;z-index:9;max-width:320px;white-space:pre-line}
+.signoff{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.signoff div{border-top:1px solid var(--axis);padding-top:6px;color:var(--text-secondary);font-size:12px;margin-top:36px}
+footer{color:var(--text-secondary);font-size:12px;margin-top:24px}
+.brandbar{display:inline-block;font-weight:700;font-size:15px;color:var(--brand);background:var(--brand-bg);
+padding:5px 14px;border-radius:999px;margin-bottom:10px;letter-spacing:.01em}
+.rv select,.rv textarea,.so select,.so textarea,.so input{font:inherit;font-size:13px;color:var(--text-primary);
+background:var(--surface-1);border:1px solid var(--axis);border-radius:6px;padding:6px 8px;width:100%}
+td.rv{white-space:normal;min-width:230px;width:24%}
+td.rv select,td.rv textarea{display:block;width:100%}
+td.rv textarea{margin-top:6px;min-height:52px;resize:vertical;field-sizing:content}
+.rvbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:4px 0 12px;font-size:13px;color:var(--text-secondary)}
+.rvbar button,.so button{font:inherit;font-size:13px;padding:7px 12px;border-radius:6px;border:1px solid var(--axis);
+background:var(--surface-1);color:var(--text-primary);cursor:pointer}
+.rvbar button.primary{background:var(--text-primary);color:var(--surface-1);border-color:var(--text-primary)}
+.rvbar textarea{width:100%;min-height:120px;font:12px ui-monospace,Consolas,monospace;display:none}
+.so{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 20px}
+.so label{display:grid;gap:4px;font-size:12px;color:var(--text-secondary);font-weight:600}
+.so .wide{grid-column:1/-1}
+.so textarea{min-height:90px;resize:vertical;field-sizing:content}
+@media print{.viz-root{background:#fff}.filter,.rvbar button,.rvbar textarea{display:none!important}
+.tbl-scroll{max-height:none}.rv textarea,.so textarea{border:0;padding:0;resize:none;height:auto}}
+</style></head><body><div class="viz-root" data-store="ifmon:8441588c57773c8a84d476ce" data-hash="57773c8afdd9ee9463992d7c91f69c4c336e1c68a9f0147ebf77dfa6e35d3fc1"><div class="wrap"><div class="brandbar">Arpita Nandi</div><h1>Instrument interface monitoring</h1><p class="sub">Data flow from instruments to the LIMS: failures, gaps and bypasses</p><div class="meta"><div><b>Instruments file:</b> instruments.csv</div><div><b>Transfers file:</b> transfer_log.csv</div><div><b>Results file:</b> lims_results.csv</div><div><b>Period:</b> 2026-11-16 to 2026-11-27</div><div><b>Transfer log SHA-256:</b> 57773c8afdd9ee94…</div></div><div class="tiles"><div class="tile"><div class="lbl">Transfers</div><div class="val">660</div><div class="tsub">2026-11-16 to 2026-11-27</div></div><div class="tile"><div class="lbl"><span class="badge st-warning"><i aria-hidden="true">!</i>Success rate</span></div><div class="val">98.6 %</div></div><div class="tile"><div class="lbl"><span class="badge st-serious"><i aria-hidden="true">▲</i>Failed</span></div><div class="val">7</div></div><div class="tile"><div class="lbl"><span class="badge st-serious"><i aria-hidden="true">▲</i>Pending</span></div><div class="val">2</div></div><div class="tile"><div class="lbl">Median latency</div><div class="val">38 s</div><div class="tsub">received to loaded</div></div></div><div class="tiles"><div class="tile"><div class="lbl"><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></div><div class="val">6</div><div class="tsub">Results missing or untraceable</div></div><div class="tile"><div class="lbl"><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></div><div class="val">14</div><div class="tsub">Data flow broken or bypassed</div></div><div class="tile"><div class="lbl"><span class="badge st-warning"><i aria-hidden="true">!</i>Minor</span></div><div class="val">1</div><div class="tsub">Check</div></div><div class="tile"><div class="lbl"><span class="badge st-serious"><i aria-hidden="true">▲</i>Manual results on interfaced instruments</span></div><div class="val">3</div></div></div><div class="grid2"><section class="card"><h2>Findings by rule</h2><svg viewBox="0 0 560 292" width="100%" role="img" aria-label="Findings bar chart"><line x1="260" y1="0" x2="260" y2="292" stroke="var(--axis)" stroke-width="1"/><text x="252" y="19" text-anchor="end">IF01 Transfer failed</text><path class="bar" d="M260,6 H506.0 Q510.0,6 510.0,10 V20 Q510.0,24 506.0,24 H260 Z"/><rect class="hit" x="0" y="1.0" width="560" height="28" data-tip="IF01 Transfer failed
+Findings: 6"/><text class="val" x="516.0" y="19">6</text><text x="252" y="47" text-anchor="end">IF05 Manual entry on an interfaced …</text><path class="bar" d="M260,34 H381.0 Q385.0,34 385.0,38 V48 Q385.0,52 381.0,52 H260 Z"/><rect class="hit" x="0" y="29.0" width="560" height="28" data-tip="IF05 Manual entry on an interfaced instrument
+Findings: 3"/><text class="val" x="391.0" y="47">3</text><text x="252" y="75" text-anchor="end">IF03 Results missing in LIMS after …</text><path class="bar" d="M260,62 H339.3333333333333 Q343.3333333333333,62 343.3333333333333,66 V76 Q343.3333333333333,80 339.3333333333333,80 H260 Z"/><rect class="hit" x="0" y="57.0" width="560" height="28" data-tip="IF03 Results missing in LIMS after load
+Findings: 2"/><text class="val" x="349.3333333333333" y="75">2</text><text x="252" y="103" text-anchor="end">IF04 Interface result without valid…</text><path class="bar" d="M260,90 H339.3333333333333 Q343.3333333333333,90 343.3333333333333,94 V104 Q343.3333333333333,108 339.3333333333333,108 H260 Z"/><rect class="hit" x="0" y="85.0" width="560" height="28" data-tip="IF04 Interface result without valid transfer record
+Findings: 2"/><text class="val" x="349.3333333333333" y="103">2</text><text x="252" y="131" text-anchor="end">IF08 Result from unqualified or ove…</text><path class="bar" d="M260,118 H339.3333333333333 Q343.3333333333333,118 343.3333333333333,122 V132 Q343.3333333333333,136 339.3333333333333,136 H260 Z"/><rect class="hit" x="0" y="113.0" width="560" height="28" data-tip="IF08 Result from unqualified or overdue instrument
+Findings: 2"/><text class="val" x="349.3333333333333" y="131">2</text><text x="252" y="159" text-anchor="end">IF02 Transfer stuck (pending)</text><path class="bar" d="M260,146 H339.3333333333333 Q343.3333333333333,146 343.3333333333333,150 V160 Q343.3333333333333,164 339.3333333333333,164 H260 Z"/><rect class="hit" x="0" y="141.0" width="560" height="28" data-tip="IF02 Transfer stuck (pending)
+Findings: 2"/><text class="val" x="349.3333333333333" y="159">2</text><text x="252" y="187" text-anchor="end">IF06 Same file loaded twice</text><path class="bar" d="M260,174 H297.6666666666667 Q301.6666666666667,174 301.6666666666667,178 V188 Q301.6666666666667,192 297.6666666666667,192 H260 Z"/><rect class="hit" x="0" y="169.0" width="560" height="28" data-tip="IF06 Same file loaded twice
+Findings: 1"/><text class="val" x="307.6666666666667" y="187">1</text><text x="252" y="215" text-anchor="end">IF09 Failure rate above threshold</text><path class="bar" d="M260,202 H297.6666666666667 Q301.6666666666667,202 301.6666666666667,206 V216 Q301.6666666666667,220 297.6666666666667,220 H260 Z"/><rect class="hit" x="0" y="197.0" width="560" height="28" data-tip="IF09 Failure rate above threshold
+Findings: 1"/><text class="val" x="307.6666666666667" y="215">1</text><text x="252" y="243" text-anchor="end">IF10 Transfer from unregistered ins…</text><path class="bar" d="M260,230 H297.6666666666667 Q301.6666666666667,230 301.6666666666667,234 V244 Q301.6666666666667,248 297.6666666666667,248 H260 Z"/><rect class="hit" x="0" y="225.0" width="560" height="28" data-tip="IF10 Transfer from unregistered instrument
+Findings: 1"/><text class="val" x="307.6666666666667" y="243">1</text><text x="252" y="271" text-anchor="end">IF07 Instrument silent on a working…</text><path class="bar" d="M260,258 H297.6666666666667 Q301.6666666666667,258 301.6666666666667,262 V272 Q301.6666666666667,276 297.6666666666667,276 H260 Z"/><rect class="hit" x="0" y="253.0" width="560" height="28" data-tip="IF07 Instrument silent on a working day
+Findings: 1"/><text class="val" x="307.6666666666667" y="271">1</text></svg></section><section class="card"><h2>Failed transfers by error code</h2><p class="note">The error catalogue below lists the typical cause and first action for each code.</p><svg viewBox="0 0 560 124" width="100%" role="img" aria-label="Failed transfers bar chart"><line x1="260" y1="0" x2="260" y2="124" stroke="var(--axis)" stroke-width="1"/><text x="252" y="19" text-anchor="end">E301 Timeout while loading into LIMS</text><path class="bar" d="M260,6 H506.0 Q510.0,6 510.0,10 V20 Q510.0,24 506.0,24 H260 Z"/><rect class="hit" x="0" y="1.0" width="560" height="28" data-tip="E301 Timeout while loading into LIMS
+Failed transfers: 4"/><text class="val" x="516.0" y="19">4</text><text x="252" y="47" text-anchor="end">E501 Value could not be parsed</text><path class="bar" d="M260,34 H318.5 Q322.5,34 322.5,38 V48 Q322.5,52 318.5,52 H260 Z"/><rect class="hit" x="0" y="29.0" width="560" height="28" data-tip="E501 Value could not be parsed
+Failed transfers: 1"/><text class="val" x="328.5" y="47">1</text><text x="252" y="75" text-anchor="end">E601 Instrument not registered</text><path class="bar" d="M260,62 H318.5 Q322.5,62 322.5,66 V76 Q322.5,80 318.5,80 H260 Z"/><rect class="hit" x="0" y="57.0" width="560" height="28" data-tip="E601 Instrument not registered
+Failed transfers: 1"/><text class="val" x="328.5" y="75">1</text><text x="252" y="103" text-anchor="end">E201 Sample ID not found in LIMS</text><path class="bar" d="M260,90 H318.5 Q322.5,90 322.5,94 V104 Q322.5,108 318.5,108 H260 Z"/><rect class="hit" x="0" y="85.0" width="560" height="28" data-tip="E201 Sample ID not found in LIMS
+Failed transfers: 1"/><text class="val" x="328.5" y="103">1</text></svg></section></div><section class="card"><h2>Failed and pending transfers by instrument and day</h2><p class="note">Columns are working days (2026-11-16 to 2026-11-27). A row that lights up on one day points to a connection or service problem; scattered cells point to data or method problems.</p><div style="overflow-x:auto"><table class="hm"><thead><tr><th></th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th><th>23</th><th>24</th><th>25</th><th>26</th><th>27</th></tr></thead><tbody><tr><th>BAL-01</th><td class="z" data-tip="BAL-01 16
+Failed or pending: 0"></td><td class="z" data-tip="BAL-01 17
+Failed or pending: 0"></td><td class="z" data-tip="BAL-01 18
+Failed or pending: 0"></td><td class="z" data-tip="BAL-01 19
+Failed or pending: 0"></td><td class="z" data-tip="BAL-01 20
+Failed or pending: 0"></td><td class="z" data-tip="BAL-01 23
+Failed or pending: 0"></td><td class="z" data-tip="BAL-01 24
+Failed or pending: 0"></td><td class="z" data-tip="BAL-01 25
+Failed or pending: 0"></td><td class="z" data-tip="BAL-01 26
+Failed or pending: 0"></td><td class="z" data-tip="BAL-01 27
+Failed or pending: 0"></td></tr><tr><th>BAL-02</th><td class="z" data-tip="BAL-02 16
+Failed or pending: 0"></td><td class="z" data-tip="BAL-02 17
+Failed or pending: 0"></td><td class="z" data-tip="BAL-02 18
+Failed or pending: 0"></td><td class="z" data-tip="BAL-02 19
+Failed or pending: 0"></td><td class="z" data-tip="BAL-02 20
+Failed or pending: 0"></td><td class="z" data-tip="BAL-02 23
+Failed or pending: 0"></td><td class="z" data-tip="BAL-02 24
+Failed or pending: 0"></td><td class="z" data-tip="BAL-02 25
+Failed or pending: 0"></td><td class="z" data-tip="BAL-02 26
+Failed or pending: 0"></td><td class="z" data-tip="BAL-02 27
+Failed or pending: 0"></td></tr><tr><th>BAL-03</th><td class="z" data-tip="BAL-03 16
+Failed or pending: 0"></td><td class="z" data-tip="BAL-03 17
+Failed or pending: 0"></td><td class="z" data-tip="BAL-03 18
+Failed or pending: 0"></td><td class="z" data-tip="BAL-03 19
+Failed or pending: 0"></td><td class="z" data-tip="BAL-03 20
+Failed or pending: 0"></td><td class="z" data-tip="BAL-03 23
+Failed or pending: 0"></td><td class="z" data-tip="BAL-03 24
+Failed or pending: 0"></td><td class="z" data-tip="BAL-03 25
+Failed or pending: 0"></td><td class="z" data-tip="BAL-03 26
+Failed or pending: 0"></td><td class="z" data-tip="BAL-03 27
+Failed or pending: 0"></td></tr><tr><th>PH-01</th><td class="z" data-tip="PH-01 16
+Failed or pending: 0"></td><td class="z" data-tip="PH-01 17
+Failed or pending: 0"></td><td class="z" data-tip="PH-01 18
+Failed or pending: 0"></td><td class="z" data-tip="PH-01 19
+Failed or pending: 0"></td><td class="s2" data-tip="PH-01 20
+Failed or pending: 1">1</td><td class="z" data-tip="PH-01 23
+Failed or pending: 0"></td><td class="z" data-tip="PH-01 24
+Failed or pending: 0"></td><td class="z" data-tip="PH-01 25
+Failed or pending: 0"></td><td class="z" data-tip="PH-01 26
+Failed or pending: 0"></td><td class="z" data-tip="PH-01 27
+Failed or pending: 0"></td></tr><tr><th>KF-01</th><td class="z" data-tip="KF-01 16
+Failed or pending: 0"></td><td class="z" data-tip="KF-01 17
+Failed or pending: 0"></td><td class="z" data-tip="KF-01 18
+Failed or pending: 0"></td><td class="z" data-tip="KF-01 19
+Failed or pending: 0"></td><td class="z" data-tip="KF-01 20
+Failed or pending: 0"></td><td class="z" data-tip="KF-01 23
+Failed or pending: 0"></td><td class="z" data-tip="KF-01 24
+Failed or pending: 0"></td><td class="s2" data-tip="KF-01 25
+Failed or pending: 1">1</td><td class="z" data-tip="KF-01 26
+Failed or pending: 0"></td><td class="z" data-tip="KF-01 27
+Failed or pending: 0"></td></tr><tr><th>KF-02</th><td class="z" data-tip="KF-02 16
+Failed or pending: 0"></td><td class="z" data-tip="KF-02 17
+Failed or pending: 0"></td><td class="z" data-tip="KF-02 18
+Failed or pending: 0"></td><td class="z" data-tip="KF-02 19
+Failed or pending: 0"></td><td class="z" data-tip="KF-02 20
+Failed or pending: 0"></td><td class="z" data-tip="KF-02 23
+Failed or pending: 0"></td><td class="z" data-tip="KF-02 24
+Failed or pending: 0"></td><td class="z" data-tip="KF-02 25
+Failed or pending: 0"></td><td class="z" data-tip="KF-02 26
+Failed or pending: 0"></td><td class="z" data-tip="KF-02 27
+Failed or pending: 0"></td></tr><tr><th>HPLC-01</th><td class="z" data-tip="HPLC-01 16
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-01 17
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-01 18
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-01 19
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-01 20
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-01 23
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-01 24
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-01 25
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-01 26
+Failed or pending: 0"></td><td class="s4" data-tip="HPLC-01 27
+Failed or pending: 2">2</td></tr><tr><th>HPLC-02</th><td class="z" data-tip="HPLC-02 16
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-02 17
+Failed or pending: 0"></td><td class="s7" data-tip="HPLC-02 18
+Failed or pending: 4">4</td><td class="z" data-tip="HPLC-02 19
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-02 20
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-02 23
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-02 24
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-02 25
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-02 26
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-02 27
+Failed or pending: 0"></td></tr><tr><th>HPLC-03</th><td class="z" data-tip="HPLC-03 16
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-03 17
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-03 18
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-03 19
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-03 20
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-03 23
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-03 24
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-03 25
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-03 26
+Failed or pending: 0"></td><td class="z" data-tip="HPLC-03 27
+Failed or pending: 0"></td></tr><tr><th>UV-01</th><td class="z" data-tip="UV-01 16
+Failed or pending: 0"></td><td class="z" data-tip="UV-01 17
+Failed or pending: 0"></td><td class="z" data-tip="UV-01 18
+Failed or pending: 0"></td><td class="z" data-tip="UV-01 19
+Failed or pending: 0"></td><td class="z" data-tip="UV-01 20
+Failed or pending: 0"></td><td class="z" data-tip="UV-01 23
+Failed or pending: 0"></td><td class="z" data-tip="UV-01 24
+Failed or pending: 0"></td><td class="z" data-tip="UV-01 25
+Failed or pending: 0"></td><td class="z" data-tip="UV-01 26
+Failed or pending: 0"></td><td class="z" data-tip="UV-01 27
+Failed or pending: 0"></td></tr><tr><th>MP-01</th><td class="z" data-tip="MP-01 16
+Failed or pending: 0"></td><td class="z" data-tip="MP-01 17
+Failed or pending: 0"></td><td class="z" data-tip="MP-01 18
+Failed or pending: 0"></td><td class="z" data-tip="MP-01 19
+Failed or pending: 0"></td><td class="z" data-tip="MP-01 20
+Failed or pending: 0"></td><td class="z" data-tip="MP-01 23
+Failed or pending: 0"></td><td class="z" data-tip="MP-01 24
+Failed or pending: 0"></td><td class="z" data-tip="MP-01 25
+Failed or pending: 0"></td><td class="z" data-tip="MP-01 26
+Failed or pending: 0"></td><td class="z" data-tip="MP-01 27
+Failed or pending: 0"></td></tr><tr><th>BAL-09</th><td class="z" data-tip="BAL-09 16
+Failed or pending: 0"></td><td class="z" data-tip="BAL-09 17
+Failed or pending: 0"></td><td class="z" data-tip="BAL-09 18
+Failed or pending: 0"></td><td class="z" data-tip="BAL-09 19
+Failed or pending: 0"></td><td class="z" data-tip="BAL-09 20
+Failed or pending: 0"></td><td class="z" data-tip="BAL-09 23
+Failed or pending: 0"></td><td class="z" data-tip="BAL-09 24
+Failed or pending: 0"></td><td class="s2" data-tip="BAL-09 25
+Failed or pending: 1">1</td><td class="z" data-tip="BAL-09 26
+Failed or pending: 0"></td><td class="z" data-tip="BAL-09 27
+Failed or pending: 0"></td></tr></tbody></table></div><div class="legend">Fewer<span class="sw" style="background:var(--zero)"></span><span class="sw" style="background:var(--s1)"></span><span class="sw" style="background:var(--s2)"></span><span class="sw" style="background:var(--s3)"></span><span class="sw" style="background:var(--s4)"></span><span class="sw" style="background:var(--s5)"></span><span class="sw" style="background:var(--s6)"></span><span class="sw" style="background:var(--s7)"></span>More (Failed or pending, max 4)</div></section><section class="card"><h2>Instrument health</h2><p class="note">Health = the most severe open finding for the instrument. Descriptions are in the Excel worksheet.</p><div class="tbl-scroll"><table class="data" id="tbl-h"><thead><tr><th>Instrument</th><th>Interface</th><th>Status</th><th>Calibration due</th><th>Transfers</th><th>Success %</th><th>Latency (s)</th><th>Last transfer</th><th>Manual results</th><th>Findings</th><th>Health</th></tr></thead><tbody><tr data-sev="Major"><td>BAL-01</td><td>SERIAL</td><td>QUALIFIED</td><td>2027-03-31</td><td>91</td><td>100.0</td><td>4.0</td><td>2026-11-27 16:31</td><td>2</td><td>2</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td></tr><tr data-sev="OK"><td>BAL-02</td><td>SERIAL</td><td>QUALIFIED</td><td>2027-02-28</td><td>93</td><td>100.0</td><td>4.0</td><td>2026-11-27 17:35</td><td>0</td><td>0</td><td><span class="badge st-good"><i aria-hidden="true">✔</i>OK</span></td></tr><tr data-sev="Critical"><td>BAL-03</td><td>SERIAL</td><td>QUALIFIED</td><td>2026-11-24</td><td>45</td><td>100.0</td><td>4.0</td><td>2026-11-25 09:05</td><td>0</td><td>1</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td></tr><tr data-sev="Major"><td>PH-01</td><td>FILE_DROP</td><td>QUALIFIED</td><td>2027-01-31</td><td>82</td><td>98.8</td><td>38.0</td><td>2026-11-27 15:30</td><td>0</td><td>2</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td></tr><tr data-sev="Major"><td>KF-01</td><td>FILE_DROP</td><td>QUALIFIED</td><td>2027-04-30</td><td>54</td><td>98.1</td><td>33.0</td><td>2026-11-27 10:53</td><td>1</td><td>2</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td></tr><tr data-sev="Critical"><td>KF-02</td><td>FILE_DROP</td><td>QUALIFIED</td><td>2027-05-31</td><td>45</td><td>100.0</td><td>40.0</td><td>2026-11-27 15:58</td><td>0</td><td>2</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td></tr><tr data-sev="Critical"><td>HPLC-01</td><td>CDS_EXPORT</td><td>QUALIFIED</td><td>2027-06-30</td><td>86</td><td>97.7</td><td>160.0</td><td>2026-11-27 17:40</td><td>0</td><td>4</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td></tr><tr data-sev="Major"><td>HPLC-02</td><td>CDS_EXPORT</td><td>QUALIFIED</td><td>2027-06-30</td><td>84</td><td>95.2</td><td>170.0</td><td>2026-11-27 17:46</td><td>0</td><td>5</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td></tr><tr data-sev="Critical"><td>HPLC-03</td><td>CDS_EXPORT</td><td>QUALIFIED</td><td>2027-06-30</td><td>78</td><td>100.0</td><td>159.0</td><td>2026-11-27 16:22</td><td>0</td><td>1</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td></tr><tr data-sev="Critical"><td>UV-01</td><td>FILE_DROP</td><td>OUT_OF_SERVICE</td><td>2026-10-31</td><td>1</td><td>100.0</td><td>37.0</td><td>2026-11-20 10:18</td><td>0</td><td>1</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td></tr><tr data-sev="OK"><td>MP-01</td><td>NONE</td><td>QUALIFIED</td><td>2027-08-31</td><td>0</td><td></td><td></td><td></td><td>19</td><td>0</td><td><span class="badge st-good"><i aria-hidden="true">✔</i>OK</span></td></tr></tbody></table></div></section><section class="card"><h2>Findings</h2><p class="note">Assess each finding and record the action or ticket number. Comments are kept in this browser for this data set only: export them or print to PDF for the record. The Excel worksheet has the same columns plus owner and due date.</p><div class="rvbar"><span id="rv-progress"></span><span>·</span><span id="rv-status">Comments are saved in this browser only.</span><button type="button" class="primary" id="rv-export">Export comments (CSV)</button><button type="button" id="rv-copy">Copy as CSV</button><button type="button" id="rv-print">Print / save as PDF</button><textarea id="rv-csv" readonly aria-label="Exported comments"></textarea></div><div class="filter" data-filter-for="tbl-f"><input type="search" placeholder="Filter rows…" aria-label="Filter"><select aria-label="Severity"><option value="">All severities</option><option value="Critical">Critical</option><option value="Major">Major</option><option value="Minor">Minor</option></select></div><div class="tbl-scroll"><table class="data" id="tbl-f"><thead><tr><th>ID</th><th>Rule</th><th>Severity</th><th>Instrument</th><th>Day</th><th>Transfer / result</th><th>Details</th><th>Evidence</th><th data-nosort>Assessment and Comment / ticket</th></tr></thead><tbody><tr data-sev="Critical" data-fid="F001"><td>F001</td><td>IF03</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>KF-02</td><td>2026-11-20</td><td>T-100655</td><td class="wrap">2 result(s) in file, 1 in LIMS (sample S26-20673)</td><td class="ev">T-100655</td><td class="rv"><select data-rk="F001|assessment" aria-label="Assessment for F001"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F001|comment" rows="2" aria-label="Comment / ticket for F001" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Critical" data-fid="F002"><td>F002</td><td>IF03</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>HPLC-03</td><td>2026-11-25</td><td>T-100656</td><td class="wrap">4 result(s) in file, 0 in LIMS (sample S26-20674)</td><td class="ev">T-100656</td><td class="rv"><select data-rk="F002|assessment" aria-label="Assessment for F002"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F002|comment" rows="2" aria-label="Comment / ticket for F002" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Critical" data-fid="F003"><td>F003</td><td>IF04</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>HPLC-01</td><td>2026-11-18</td><td>R-501346</td><td class="wrap">ASSAY for S26-20675 references transfer &#x27;T-999901&#x27; not in the transfer log (entered by INTERFACE_SVC)</td><td class="ev">R-501346</td><td class="rv"><select data-rk="F003|assessment" aria-label="Assessment for F003"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F003|comment" rows="2" aria-label="Comment / ticket for F003" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Critical" data-fid="F004"><td>F004</td><td>IF04</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>HPLC-01</td><td>2026-11-18</td><td>R-501347</td><td class="wrap">ASSAY for S26-20676 references transfer &#x27;T-999901&#x27; not in the transfer log (entered by INTERFACE_SVC)</td><td class="ev">R-501347</td><td class="rv"><select data-rk="F004|assessment" aria-label="Assessment for F004"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F004|comment" rows="2" aria-label="Comment / ticket for F004" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Critical" data-fid="F005"><td>F005</td><td>IF08</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>UV-01</td><td>2026-11-20</td><td>T-100658</td><td class="wrap">Instrument status OUT_OF_SERVICE; 1 result(s) loaded for S26-20680</td><td class="ev">T-100658</td><td class="rv"><select data-rk="F005|assessment" aria-label="Assessment for F005"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F005|comment" rows="2" aria-label="Comment / ticket for F005" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Critical" data-fid="F006"><td>F006</td><td>IF08</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>BAL-03</td><td>2026-11-25</td><td>T-100659</td><td class="wrap">Calibration was due 2026-11-24; 1 result(s) loaded for S26-20681</td><td class="ev">T-100659</td><td class="rv"><select data-rk="F006|assessment" aria-label="Assessment for F006"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F006|comment" rows="2" aria-label="Comment / ticket for F006" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F007"><td>F007</td><td>IF01</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>HPLC-02</td><td>2026-11-18</td><td>T-100647</td><td class="wrap">E301 Timeout after 120 s while loading into LIMS (file HPLC-02_20261118_100500.xml, sample S26-20666, 3 retries)</td><td class="ev">T-100647</td><td class="rv"><select data-rk="F007|assessment" aria-label="Assessment for F007"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F007|comment" rows="2" aria-label="Comment / ticket for F007" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F008"><td>F008</td><td>IF01</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>HPLC-02</td><td>2026-11-18</td><td>T-100648</td><td class="wrap">E301 Timeout after 120 s while loading into LIMS (file HPLC-02_20261118_101200.xml, sample S26-20667, 3 retries)</td><td class="ev">T-100648</td><td class="rv"><select data-rk="F008|assessment" aria-label="Assessment for F008"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F008|comment" rows="2" aria-label="Comment / ticket for F008" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F009"><td>F009</td><td>IF01</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>HPLC-02</td><td>2026-11-18</td><td>T-100649</td><td class="wrap">E301 Timeout after 120 s while loading into LIMS (file HPLC-02_20261118_101900.xml, sample S26-20668, 3 retries)</td><td class="ev">T-100649</td><td class="rv"><select data-rk="F009|assessment" aria-label="Assessment for F009"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F009|comment" rows="2" aria-label="Comment / ticket for F009" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F010"><td>F010</td><td>IF01</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>HPLC-02</td><td>2026-11-18</td><td>T-100650</td><td class="wrap">E301 Timeout after 120 s while loading into LIMS (file HPLC-02_20261118_102600.xml, sample S26-20669, 3 retries)</td><td class="ev">T-100650</td><td class="rv"><select data-rk="F010|assessment" aria-label="Assessment for F010"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F010|comment" rows="2" aria-label="Comment / ticket for F010" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F011"><td>F011</td><td>IF01</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>PH-01</td><td>2026-11-20</td><td>T-100651</td><td class="wrap">E501 Value &#x27;7,02&#x27; could not be parsed as a number (file PH-01_20261120_094100.csv, sample S26-20670, 0 retries)</td><td class="ev">T-100651</td><td class="rv"><select data-rk="F011|assessment" aria-label="Assessment for F011"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F011|comment" rows="2" aria-label="Comment / ticket for F011" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F012"><td>F012</td><td>IF01</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>KF-01</td><td>2026-11-25</td><td>T-100652</td><td class="wrap">E201 Sample S26-99871 not found in LIMS (file KF-01_20261125_141200.csv, sample S26-99871, 0 retries)</td><td class="ev">T-100652</td><td class="rv"><select data-rk="F012|assessment" aria-label="Assessment for F012"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F012|comment" rows="2" aria-label="Comment / ticket for F012" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F013"><td>F013</td><td>IF02</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>HPLC-01</td><td>2026-11-27</td><td>T-100653</td><td class="wrap">Pending for 168 min (limit 60 min), file HPLC-01_20261127_150200.xml</td><td class="ev">T-100653</td><td class="rv"><select data-rk="F013|assessment" aria-label="Assessment for F013"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F013|comment" rows="2" aria-label="Comment / ticket for F013" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F014"><td>F014</td><td>IF02</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>HPLC-01</td><td>2026-11-27</td><td>T-100654</td><td class="wrap">Pending for 108 min (limit 60 min), file HPLC-01_20261127_160200.xml</td><td class="ev">T-100654</td><td class="rv"><select data-rk="F014|assessment" aria-label="Assessment for F014"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F014|comment" rows="2" aria-label="Comment / ticket for F014" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F015"><td>F015</td><td>IF05</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>BAL-01</td><td>2026-11-18</td><td>R-501348</td><td class="wrap">WEIGHT = 45.17 for S26-20677 typed in by BWEBER</td><td class="ev">R-501348</td><td class="rv"><select data-rk="F015|assessment" aria-label="Assessment for F015"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F015|comment" rows="2" aria-label="Comment / ticket for F015" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F016"><td>F016</td><td>IF05</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>KF-01</td><td>2026-11-20</td><td>R-501350</td><td class="wrap">WATER = 66.83 for S26-20679 typed in by BWEBER</td><td class="ev">R-501350</td><td class="rv"><select data-rk="F016|assessment" aria-label="Assessment for F016"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F016|comment" rows="2" aria-label="Comment / ticket for F016" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F017"><td>F017</td><td>IF05</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>BAL-01</td><td>2026-11-25</td><td>R-501349</td><td class="wrap">WEIGHT = 38.16 for S26-20678 typed in by CSCHULZ</td><td class="ev">R-501349</td><td class="rv"><select data-rk="F017|assessment" aria-label="Assessment for F017"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F017|comment" rows="2" aria-label="Comment / ticket for F017" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F018"><td>F018</td><td>IF06</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>PH-01</td><td>2026-11-25</td><td>T-100657</td><td class="wrap">PH-01_20261125_072412.csv already loaded as T-100491 at 07:24</td><td class="ev">T-100491, T-100657</td><td class="rv"><select data-rk="F018|assessment" aria-label="Assessment for F018"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F018|comment" rows="2" aria-label="Comment / ticket for F018" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F019"><td>F019</td><td>IF09</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>HPLC-02</td><td>2026-11-18</td><td>2026-11-18</td><td class="wrap">4 of 13 transfers failed (31%, threshold 20%); codes E301</td><td class="ev">T-100647, T-100648, T-100649, T-100650</td><td class="rv"><select data-rk="F019|assessment" aria-label="Assessment for F019"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F019|comment" rows="2" aria-label="Comment / ticket for F019" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Major" data-fid="F020"><td>F020</td><td>IF10</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>BAL-09</td><td>2026-11-25</td><td>T-100660</td><td class="wrap">BAL-09_20261125_083300.txt: E601 Instrument BAL-09 not registered</td><td class="ev">T-100660</td><td class="rv"><select data-rk="F020|assessment" aria-label="Assessment for F020"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F020|comment" rows="2" aria-label="Comment / ticket for F020" placeholder="Comment / ticket…"></textarea></td></tr><tr data-sev="Minor" data-fid="F021"><td>F021</td><td>IF07</td><td><span class="badge st-warning"><i aria-hidden="true">!</i>Minor</span></td><td>KF-02</td><td>2026-11-24</td><td>2026-11-24</td><td class="wrap">No transfers on Tuesday (expected at least 3)</td><td class="ev"></td><td class="rv"><select data-rk="F021|assessment" aria-label="Assessment for F021"><option value="">Assessment…</option><option value="Resolved - resubmitted">Resolved - resubmitted</option><option value="Resolved - no data impact">Resolved - no data impact</option><option value="Incident raised">Incident raised</option><option value="Deviation raised">Deviation raised</option><option value="Open">Open</option></select><textarea data-rk="F021|comment" rows="2" aria-label="Comment / ticket for F021" placeholder="Comment / ticket…"></textarea></td></tr></tbody></table></div></section><section class="card"><h2>Error catalogue</h2><div class="tbl-scroll"><table class="data" id="tbl-e"><thead><tr><th>Code</th><th>Meaning</th><th>Typical cause</th><th>First action</th></tr></thead><tbody><tr data-sev=""><td>E101</td><td class="wrap">File format not recognised</td><td class="wrap">Export template or method version changed on the instrument</td><td class="wrap">Compare the file with the approved export template; check recent instrument changes</td></tr><tr data-sev=""><td>E201</td><td class="wrap">Sample ID not found in LIMS</td><td class="wrap">Barcode misread, or sample not yet logged in</td><td class="wrap">Check the sample ID on the instrument against LIMS; log in the sample, then resubmit</td></tr><tr data-sev=""><td>E301</td><td class="wrap">Timeout while loading into LIMS</td><td class="wrap">LIMS service or network unavailable, or a large CDS export</td><td class="wrap">Check LIMS application server and network; resubmit once the service is back</td></tr><tr data-sev=""><td>E501</td><td class="wrap">Value could not be parsed</td><td class="wrap">Regional settings on the instrument PC use a decimal comma</td><td class="wrap">Set the instrument PC&#x27;s decimal separator to &#x27;.&#x27;, or adapt the parser under change control</td></tr><tr data-sev=""><td>E601</td><td class="wrap">Instrument not registered</td><td class="wrap">New or replaced instrument not added to the interface configuration</td><td class="wrap">Register the instrument in the interface and the LIMS instrument list under change control</td></tr></tbody></table></div></section><section class="card"><h2>Rules applied</h2><div class="tbl-scroll"><table class="data" id="tbl-r"><thead><tr><th>Rule</th><th>Check</th><th>Severity</th><th>Context</th></tr></thead><tbody><tr data-sev="Major"><td>IF01</td><td>Transfer failed</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>EU GMP Annex 11 §5 (checks on data exchange)</td></tr><tr data-sev="Major"><td>IF02</td><td>Transfer stuck (pending)</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>EU GMP Annex 11 §5</td></tr><tr data-sev="Critical"><td>IF03</td><td>Results missing in LIMS after load</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>Annex 11 §5; ALCOA+ (complete)</td></tr><tr data-sev="Critical"><td>IF04</td><td>Interface result without valid transfer record</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>ALCOA+ (attributable, traceable)</td></tr><tr data-sev="Major"><td>IF05</td><td>Manual entry on an interfaced instrument</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>Annex 11 §6 (accuracy checks); ALCOA+</td></tr><tr data-sev="Major"><td>IF06</td><td>Same file loaded twice</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>Annex 11 §5; duplicate results</td></tr><tr data-sev="Minor"><td>IF07</td><td>Instrument silent on a working day</td><td><span class="badge st-warning"><i aria-hidden="true">!</i>Minor</span></td><td>Operational monitoring</td></tr><tr data-sev="Critical"><td>IF08</td><td>Result from unqualified or overdue instrument</td><td><span class="badge st-critical"><i aria-hidden="true">✖</i>Critical</span></td><td>EU GMP Chapter 3 (equipment calibration); 21 CFR 211.68</td></tr><tr data-sev="Major"><td>IF09</td><td>Failure rate above threshold</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>Operational monitoring; problem management</td></tr><tr data-sev="Major"><td>IF10</td><td>Transfer from unregistered instrument</td><td><span class="badge st-serious"><i aria-hidden="true">▲</i>Major</span></td><td>Annex 11 §5; system inventory</td></tr></tbody></table></div></section><section class="card"><h2>Review sign-off</h2><p class="note">Conclusion and comments are included in the CSV export and the printout.</p><div class="so"><label class="wide">Overall conclusion<select data-rk="signoff|conclusion"><option value="">Select…</option><option value="All interfaces operating normally">All interfaces operating normally</option><option value="Issues resolved - no impact on GMP data">Issues resolved - no impact on GMP data</option><option value="Incidents or deviations raised - see references">Incidents or deviations raised - see references</option><option value="Escalation required before closure">Escalation required before closure</option></select></label><label class="wide">Operations comments<textarea data-rk="signoff|review_comments" placeholder="Interfaces checked, failures resubmitted, tickets raised, recurring problems, follow-up actions."></textarea></label><label>Reviewed by<input data-rk="signoff|reviewed_by" placeholder="Name, role"></label><label>Review date<input type="date" data-rk="signoff|review_date"></label><label class="wide">QA comments<textarea data-rk="signoff|qa_comments" placeholder="QA assessment of data impact (missing, duplicate or untraceable results)."></textarea></label><label>QA approved by<input data-rk="signoff|qa_approved_by" placeholder="Name, role"></label><label>QA approval date<input type="date" data-rk="signoff|qa_date"></label></div><div class="signoff"><div>Operations signature</div><div>QA signature</div></div></section><footer>Generated 2026-12-08 09:12 by lims-interface-monitor.</footer></div></div><div id="tip" role="tooltip"></div><script>
+(function(){
+ var tip=document.getElementById('tip');
+ document.addEventListener('mousemove',function(e){
+  var t=e.target.closest('[data-tip]');
+  if(!t){tip.style.display='none';return;}
+  tip.textContent=t.getAttribute('data-tip');tip.style.display='block';
+  var x=e.clientX+14,y=e.clientY+14;
+  if(x+tip.offsetWidth>window.innerWidth)x=e.clientX-tip.offsetWidth-14;
+  if(y+tip.offsetHeight>window.innerHeight)y=e.clientY-tip.offsetHeight-14;
+  tip.style.left=x+'px';tip.style.top=y+'px';});
+ document.querySelectorAll('[data-filter-for]').forEach(function(box){
+  var tbl=document.getElementById(box.getAttribute('data-filter-for'));
+  var inp=box.querySelector('input'),sel=box.querySelector('select');
+  function run(){var q=(inp.value||'').toLowerCase(),s=sel?sel.value:'';
+   tbl.querySelectorAll('tbody tr').forEach(function(r){
+    var txt=r.textContent.toLowerCase();
+    var ok=(!q||txt.indexOf(q)>=0)&&(!s||r.getAttribute('data-sev')===s);
+    r.style.display=ok?'':'none';});}
+  inp.addEventListener('input',run);if(sel)sel.addEventListener('change',run);});
+ document.querySelectorAll('table.data th').forEach(function(th,i){
+  if(th.hasAttribute('data-nosort'))return;
+  th.addEventListener('click',function(){var tb=th.closest('table').tBodies[0];
+   var rows=Array.from(tb.rows),asc=th.dataset.asc!=='1';th.dataset.asc=asc?'1':'0';
+   rows.sort(function(a,b){var x=a.cells[i].textContent,y=b.cells[i].textContent;
+    var nx=parseFloat(x),ny=parseFloat(y);
+    var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:x.localeCompare(y);return asc?c:-c;});
+   rows.forEach(function(r){tb.appendChild(r);});});});
+ /* ---- reviewer input: saved per export in this browser, exported as CSV ---- */
+ var root=document.querySelector('.viz-root'),ns=root&&root.getAttribute('data-store');
+ var fields=document.querySelectorAll('[data-rk]');
+ if(!ns||!fields.length)return;
+ var st={};try{st=JSON.parse(localStorage.getItem(ns)||'{}')}catch(e){st={}}
+ var status=document.getElementById('rv-status'),prog=document.getElementById('rv-progress');
+ function grow(el){if(el.tagName==='TEXTAREA'){el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px';}}
+ function progress(){if(!prog)return;var s=document.querySelectorAll('select[data-rk$="|assessment"]'),n=0;
+  s.forEach(function(x){if(x.value)n++;});prog.textContent=n+' of '+s.length+' findings assessed';}
+ function save(){try{localStorage.setItem(ns,JSON.stringify(st));
+   if(status)status.textContent='Saved in this browser at '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+  catch(e){if(status)status.textContent='Not saved: browser storage is off. Export before closing.';}}
+ fields.forEach(function(el){if(st[el.dataset.rk]!=null)el.value=st[el.dataset.rk];grow(el);
+  el.addEventListener('input',function(){st[el.dataset.rk]=el.value;grow(el);progress();save();});
+  el.addEventListener('change',function(){st[el.dataset.rk]=el.value;progress();save();});});
+ progress();
+ function q(v){v=(v==null?'':String(v));return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+ function csv(){var out=[['finding_id','rule','severity','user','day','record','assessment','reviewer_comment'].join(',')];
+  document.querySelectorAll('tr[data-fid]').forEach(function(r){var id=r.getAttribute('data-fid'),c=r.cells;
+   out.push([id,c[1].textContent,r.getAttribute('data-sev'),c[3].textContent,c[4].textContent,c[5].textContent,
+    st[id+'|assessment']||'',st[id+'|comment']||''].map(q).join(','));});
+  out.push('');out.push('sign_off_field,value');
+  document.querySelectorAll('[data-rk^="signoff|"]').forEach(function(el){out.push([el.dataset.rk.split('|')[1],el.value].map(q).join(','));});
+  out.push(['export_sha256',root.getAttribute('data-hash')||''].map(q).join(','));
+  return out.join('\n');}
+ var ex=document.getElementById('rv-export'),box=document.getElementById('rv-csv'),cp=document.getElementById('rv-copy'),pr=document.getElementById('rv-print');
+ if(ex)ex.addEventListener('click',function(){var t=csv();
+  try{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));
+   a.download='audit_trail_review_comments.csv';document.body.appendChild(a);a.click();a.remove();}catch(e){}
+  if(box){box.value=t;box.style.display='block';}});
+ if(cp)cp.addEventListener('click',function(){var t=csv();if(box){box.value=t;box.style.display='block';}
+  try{navigator.clipboard.writeText(t).then(function(){cp.textContent='Copied';setTimeout(function(){cp.textContent='Copy as CSV'},1500)},function(){});}catch(e){}});
+ if(pr)pr.addEventListener('click',function(){try{window.print()}catch(e){}});
+})();
+</script></body></html>

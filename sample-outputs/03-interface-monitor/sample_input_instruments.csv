@@ -1,0 +1,12 @@
+INSTRUMENT_ID,DESCRIPTION,LAB,INTERFACE,STATUS,CALIBRATION_DUE,MIN_DAILY_TRANSFERS
+BAL-01,Analytical balance,QC Chemistry,SERIAL,QUALIFIED,2027-03-31,6
+BAL-02,Analytical balance,QC Chemistry,SERIAL,QUALIFIED,2027-02-28,6
+BAL-03,Analytical balance,QC Microbiology,SERIAL,QUALIFIED,2026-11-24,3
+PH-01,pH meter,QC Chemistry,FILE_DROP,QUALIFIED,2027-01-31,4
+KF-01,Karl Fischer titrator,QC Chemistry,FILE_DROP,QUALIFIED,2027-04-30,3
+KF-02,Karl Fischer titrator,QC Chemistry,FILE_DROP,QUALIFIED,2027-05-31,3
+HPLC-01,HPLC via chromatography data system,QC Chemistry,CDS_EXPORT,QUALIFIED,2027-06-30,5
+HPLC-02,HPLC via chromatography data system,QC Chemistry,CDS_EXPORT,QUALIFIED,2027-06-30,5
+HPLC-03,HPLC via chromatography data system,QC Chemistry,CDS_EXPORT,QUALIFIED,2027-06-30,5
+UV-01,UV-Vis spectrophotometer,QC Chemistry,FILE_DROP,OUT_OF_SERVICE,2026-10-31,0
+MP-01,Melting point apparatus (not interfaced),QC Chemistry,NONE,QUALIFIED,2027-08-31,0

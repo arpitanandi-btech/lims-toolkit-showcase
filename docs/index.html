@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIMS Toolkit Demo</title>
+<meta name="claude:search" content="Interactive demo of three LIMS tools: master data validation and reconciliation, audit trail review and an instrument interface monitor for IT operations. Visitors edit specification rows and see results update live, and can open full sample reports. Clean monochrome tool interface with one yellow accent, like an engineering workbench. Runs on fictional sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm engineering workbench, precise, no decoration
+   IDEA: a lab validation bench - each tool is a working instrument you operate
+   PICTURE: the live tool itself fills the first screen under each tab
+   COLOUR and TYPE: white / black, concrete planes, safety yellow only on the active tab; Hanken Grotesk
+   LAYOUT: sticky tool bar with four tabs, then input left / live result right, full report below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111111,#ededeb);--mute:light-dark(#5c5c58,#a3a39e);--plane:light-dark(#ecece9,#262624);--plane2:light-dark(#d8d8d4,#33332f);--line:light-dark(#cfcfca,#3d3d39);--hi:#ffe600;--err:light-dark(#c62f30,#f06364);--warn:light-dark(#9a6700,#f2b33d);--ok:light-dark(#0b7a1f,#4cc061);--code:light-dark(#f6f6f3,#121211)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:19px}
+p{margin:0 0 12px;max-width:70ch}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:10px 16px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:120px}
+.sev{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+.sev i{font-style:normal;width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;font-size:11px;color:#fff}
+.sev.e{color:var(--err)}.sev.e i{background:var(--err)}.sev.w{color:var(--warn)}.sev.w i{background:var(--warn);color:#111}.sev.o{color:var(--ok)}.sev.o i{background:var(--ok)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);flex-wrap:wrap;max-width:none}
+.me{display:inline-flex;align-items:center;gap:8px;background:#0f766e;color:#fff;font-weight:800;font-size:17px;letter-spacing:.01em;padding:7px 14px;border-radius:999px;white-space:nowrap;box-shadow:0 0 0 3px #5eead4}
+.me small{font-weight:500;font-size:13px;color:#ccfbf1}
+@media(prefers-color-scheme:dark){.me{background:#14b8a6;color:#04201d;box-shadow:0 0 0 3px #134e4a}.me small{color:#053b35}}
+.brand{font-weight:700;font-size:15px;white-space:nowrap}.brand span{color:var(--mute);font-weight:500}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tab{flex:none;padding:10px 14px;border-radius:6px;text-decoration:none;color:var(--ink);white-space:nowrap;min-height:44px;display:flex;align-items:center;border-bottom:3px solid transparent;font-weight:500}
+.tab:hover{background:var(--plane)}
+.tab[aria-selected=true]{border-bottom-color:var(--hi);font-weight:700;background:var(--plane)}
+.intro{background:var(--plane);padding-block:clamp(20px,3vw,36px)}
+.intro .wrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:end}
+.intro h1{font-size:clamp(30px,4.4vw,50px)}
+.facts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.facts span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
+@media(max-width:760px){.intro .wrap{grid-template-columns:1fr}.facts{justify-content:flex-start}}
+</style>
+<header class="top"><div class="wrap">
+  <div class="me">Arpita Nandi <small>LIMS &amp; GxP</small></div>
+  <div class="brand">LIMS implementation toolkit <span>· live demo</span></div>
+  <nav class="tabs" aria-label="Tools">
+    <a class="tab" data-v="masterdata" href="#masterdata">Master data</a>
+    <a class="tab" data-v="audit-trail" href="#audit-trail">Audit trail review</a>
+    <a class="tab" data-v="interface-monitor" href="#interface-monitor">Interface monitor</a>
+  </nav>
+</div></header>
+
+<section class="intro band"><div class="wrap">
+  <div>
+    <h1>Three tools for the hard parts of running a LIMS</h1>
+    <p class="mute" style="margin-top:12px">Master data migration, periodic audit trail review and instrument interface monitoring for IT operations. Try each tool below.</p>
+  </div>
+  <div class="facts"><span>Fictional sample data</span><span>Runs offline at the client</span><span>Excel in, HTML + Excel out</span><span>Tested in CI</span></div>
+</div></section>
+
+<style>
+.view{padding-top:clamp(24px,3vw,40px)}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;margin-bottom:20px}
+.bench{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--bg)}
+.panel.plane{background:var(--plane);border-color:transparent}
+.panel h3{margin-bottom:10px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td input,td select{min-height:40px;padding:6px 8px}
+.num{text-align:right}
+.summary{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:12px;font-size:15px}
+.big{font-size:clamp(30px,4vw,44px);font-weight:700;line-height:1}
+.find{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:520px;overflow:auto}
+.find li{background:var(--bg);border-radius:8px;padding:10px 12px;font-size:15px}
+.find b{font-weight:600}
+.row-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.report{margin-top:24px}
+.switch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.switch button{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:8px 14px;min-height:44px;cursor:pointer}
+.switch button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+iframe.rep{width:100%;height:min(1100px,85vh);border:1px solid var(--line);border-radius:10px;background:#fff}
+.bench.md{grid-template-columns:1fr}
+.bench.md .plane{display:grid;grid-template-columns:minmax(0,14em) minmax(0,1fr);gap:20px;align-items:start}
+.bench.md .summary{flex-direction:column;gap:14px}
+#specT{min-width:880px}#specT td:nth-child(1){width:3em}#specT td:nth-child(2){width:15%}#specT td:nth-child(3){width:24%}
+#specT td:nth-child(4){width:9em}#specT td:nth-child(5),#specT td:nth-child(6){width:7em}#specT td:nth-child(8){width:9em}
+#specT input,#specT select{width:100%!important}
+@media(max-width:900px){.bench{grid-template-columns:1fr}.lead{grid-template-columns:1fr}.bench.md .plane{grid-template-columns:1fr}.bench.md .summary{flex-direction:row}}
+@media(max-width:600px){#specT{min-width:0}#specT td{width:auto!important}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px;padding-top:10px}}
+</style>
+
+<style>
+.benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 22px}
+.benefits div{background:var(--plane);border-radius:10px;padding:14px 16px}
+.benefits h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
+.benefits p{margin:0;font-size:15px;line-height:1.45}
+.benefits .save{background:var(--ink);color:var(--bg)}
+.benefits .save h4{color:var(--hi)}
+.benefits .save b{font-size:22px;display:block;line-height:1.15;margin-bottom:4px}
+.est{font-size:13px;color:var(--mute);margin:-14px 0 22px}
+@media(max-width:900px){.benefits{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.benefits{grid-template-columns:1fr}}
+</style>
+<main class="band" style="padding-top:0">
+<div class="wrap">
+
+<!-- ============ MASTER DATA ============ -->
+<section class="view" id="v-masterdata" hidden>
+  <div class="lead">
+    <div><h2>Catch master data errors before the load</h2>
+    <p class="mute" style="margin-top:10px">Edit the specification rows. The checker applies the same rules as the toolkit's validator (24 rules in total) and explains each finding. Try a German decimal comma, swap the limits, or change a unit.</p></div>
+  </div>
+  <div class="benefits" aria-label="Use case and benefits"><div><h4>Who uses it</h4><p>Data migration lead, key users and data owners preparing specifications, analyses and products for the LIMS go-live.</p></div><div><h4>When</h4><p>Before every load and after it: build, test and production migration cycles.</p></div><div><h4>GxP benefit</h4><p>Errors are found before they reach the LIMS, and the post-load reconciliation with SHA-256 hashes is documented evidence for the migration report (EU GMP Annex 11 §4.8 data migration; ALCOA+ complete and accurate).</p></div><div class="save"><h4>Estimated time saved</h4><b>2–3 days</b><p>per migration cycle</p></div></div>
+  <p class="est">Estimate, not measured at a client. Assumes about 1,000 specification rows checked by hand at about 1 minute each, plus a manual post-load comparison, repeated over three load cycles.</p>
+  <div class="bench md">
+    <div class="panel">
+      <h3>Specification load sheet <span class="mute" style="font-size:14px;font-weight:400">· PRODUCT_SPEC, sample rows</span></h3>
+      <div class="scroll"><table class="stack" id="specT"><thead><tr><th>Row</th><th>Product</th><th>Analysis / component</th><th>Type</th><th>Min</th><th>Max</th><th>Text</th><th>Units</th></tr></thead><tbody></tbody></table></div>
+      <div class="row-actions"><button class="btn ghost" id="addRow">Add row</button><button class="btn ghost" id="resetRows">Reset sample</button></div>
+    </div>
+    <div class="panel plane" aria-live="polite">
+      <div class="summary" id="mdSum"></div>
+      <ul class="find" id="mdFind"></ul>
+    </div>
+  </div>
+  <div class="report">
+    <h3>Full run on the sample workbook</h3>
+    <p class="mute">110 rows in six tables with 24 documented errors, then a post-load reconciliation against a simulated LIMS extract.</p>
+    <div class="switch" data-frame="mdFrame"><button aria-pressed="true" data-src="reports/md-validation.html">Validation report</button><button aria-pressed="false" data-src="reports/md-reconciliation.html">Reconciliation report</button></div>
+    <iframe class="rep" id="mdFrame" title="Master data report" data-src="reports/md-validation.html" loading="lazy"></iframe>
+  </div>
+</section>
+
+<!-- ============ AUDIT TRAIL ============ -->
+<section class="view" id="v-audit-trail" hidden>
+  <div class="lead">
+    <div><h2>A month of audit trail, reviewed in seconds</h2>
+    <p class="mute" style="margin-top:10px">1,868 simulated events from a QC lab, with 30 anomalies hidden in them. Ten rules find all 30 and raise no false alarms. Assess a finding and add a comment, fill in the sign-off with review comments, hover the heatmap, or switch to the pseudonymised view used for wider distribution (GDPR).</p></div>
+  </div>
+  <div class="benefits" aria-label="Use case and benefits"><div><h4>Who uses it</h4><p>QA and system owners doing the periodic audit trail review, plus the IT team providing the exports.</p></div><div><h4>When</h4><p>Monthly or quarterly, per GMP system, and before inspections.</p></div><div><h4>GxP benefit</h4><p>Every relevant change, deletion and access issue is checked with the same rules every time; each finding gets a documented assessment and the review is signed off (EU GMP Annex 11 §9 and §12; 21 CFR Part 11).</p></div><div class="save"><h4>Estimated time saved</h4><b>3–4 hours</b><p>per system per month</p></div></div>
+  <p class="est">Estimate, not measured at a client. Assumes a monthly review of about 2,000 events taking 4–6 hours by hand, versus about 1–1.5 hours to assess the findings the tool raises.</p>
+  <div class="switch" data-frame="atFrame"><button aria-pressed="true" data-src="reports/audit-review.html">Named view (for the reviewer)</button><button aria-pressed="false" data-src="reports/audit-review-pseudonymised.html">Pseudonymised view (USER_001…)</button></div>
+  <iframe class="rep" id="atFrame" title="Audit trail review dashboard" data-src="reports/audit-review.html" loading="lazy"></iframe>
+</section>
+
+<!-- ============ INTERFACE MONITOR ============ -->
+<section class="view" id="v-interface-monitor" hidden>
+  <div class="lead">
+    <div><h2>Make sure every instrument result reaches the LIMS</h2>
+    <p class="mute" style="margin-top:10px">For LIMS IT operations: two weeks of simulated traffic from 11 instruments (balances, pH, Karl Fischer, HPLC via the CDS), 660 transfers and 21 hidden problems. Ten rules find all 21, including results that never arrived, values typed in by hand on interfaced instruments and results from an out-of-service instrument. Assess a finding with a ticket number, then sign off.</p></div>
+  </div>
+  <div class="benefits" aria-label="Use case and benefits"><div><h4>Who uses it</h4><p>LIMS IT operations and support teams, with QA for the weekly review.</p></div><div><h4>When</h4><p>Daily interface check, weekly review with QA, and incident analysis.</p></div><div><h4>GxP benefit</h4><p>Missing, duplicate, untraceable and manually retyped results are caught before they reach a Certificate of Analysis, with evidence, ticket references and sign-off (EU GMP Annex 11 §5 and §6; ALCOA+; GMP Chapter 3 equipment calibration).</p></div><div class="save"><h4>Estimated time saved</h4><b>3–4 hours</b><p>per site per week</p></div></div>
+  <p class="est">Estimate, not measured at a client. Assumes a daily manual check of 10–15 interfaced instruments taking 45–60 minutes across the middleware log and the LIMS, versus about 10 minutes with the dashboard.</p>
+  <iframe class="rep" id="ifFrame" title="Instrument interface monitoring dashboard" data-src="reports/interface-monitor.html" loading="lazy"></iframe>
+</section>
+</div>
+</main>
+
+<style>
+footer{background:var(--plane);font-size:14px;color:var(--mute)}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+footer a{color:var(--ink)}
+@media(max-width:760px){footer .wrap{grid-template-columns:1fr}}
+</style>
+<footer class="band"><div class="wrap">
+  <div><b style="color:var(--ink)">Built by Arpita Nandi</b><br>LIMS and GxP systems</div>
+  <div>All data in this demo is fictional. Self-initiated portfolio project, not affiliated with or endorsed by LabWare.</div>
+</div></footer>
+
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sev = (k, label) => `<span class="sev ${k}"><i aria-hidden="true">${k === 'e' ? '✖' : k === 'w' ? '!' : '✔'}</i>${esc(label)}</span>`;
+const store = {get(k, d){try{const v = localStorage.getItem(k); return v ? JSON.parse(v) : d}catch(e){return d}}, set(k, v){try{localStorage.setItem(k, JSON.stringify(v))}catch(e){}}};
+
+/* ---------- routing ---------- */
+const VIEWS = ['masterdata', 'audit-trail', 'interface-monitor'];
+function route(){
+  const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'masterdata';
+  $$('.view').forEach(e => e.hidden = e.id !== 'v-' + v);
+  $$('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.v === v));
+  $$('#v-' + v + ' [data-src]').forEach(el => { if (!el.getAttribute('src')) el.src = el.dataset.src; });
+}
+window.addEventListener('hashchange', () => { route(); window.scrollTo({top: 0}); });
+
+/* report switches */
+$$('.switch[data-frame]').forEach(sw => sw.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  sw.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#' + sw.dataset.frame).src = b.dataset.src;
+}));
+
+/* ---------- master data live checker ---------- */
+const COMP = {
+  'ASSAY_HPLC / ASSAY': {rt: 'N', u: 'PCT_LC', p: 1}, 'WATER_KF / WATER': {rt: 'N', u: 'PCT_W_W', p: 1},
+  'RELATED_SUBST / IMPURITY_A': {rt: 'N', u: 'PCT_W_W', p: 2}, 'PH / PH': {rt: 'N', u: 'PH', p: 1},
+  'APPEARANCE / DESCRIPTION': {rt: 'T', u: '', p: null}, 'IDENTITY_IR / IDENTITY': {rt: 'L', u: '', p: null}};
+const UNITS = ['', 'PCT_LC', 'PCT_W_W', 'PH', 'CFU_G'];
+const TYPES = ['RANGE', 'MIN', 'MAX', 'TEXT'];
+const SAMPLE = [
+  {prod: 'NXA101_TAB_50', comp: 'ASSAY_HPLC / ASSAY', type: 'RANGE', min: '95.0', max: '105.0', text: '', u: 'PCT_LC'},
+  {prod: 'NXA101_TAB_50', comp: 'WATER_KF / WATER', type: 'MAX', min: '', max: '5,0', text: '', u: 'PCT_W_W'},
+  {prod: 'NXB202_SOL', comp: 'PH / PH', type: 'RANGE', min: '5.5', max: '4.5', text: '', u: 'PH'},
+  {prod: 'NXA101_API', comp: 'RELATED_SUBST / IMPURITY_A', type: 'MAX', min: '', max: '0.105', text: '', u: 'PCT_W_W'},
+  {prod: 'NXA101_GRAN', comp: 'ASSAY_HPLC / ASSAY', type: 'RANGE', min: '95.0', max: '105.0', text: '', u: 'PCT_W_W'},
+  {prod: 'NXA101_API', comp: 'APPEARANCE / DESCRIPTION', type: 'TEXT', min: '', max: '', text: '', u: ''},
+  {prod: '', comp: 'IDENTITY_IR / IDENTITY', type: 'TEXT', min: '', max: '', text: 'Conforms', u: ''}];
+let rows = store.get('md-rows', SAMPLE.map(r => ({...r})));
+const opts = (list, v) => list.map(x => `<option${x === v ? ' selected' : ''} value="${esc(x)}">${esc(x || '(none)')}</option>`).join('');
+function renderSpec(){
+  $('#specT tbody').innerHTML = rows.map((r, i) => `<tr data-i="${i}">
+    <td data-l="Row">${i + 2}</td>
+    <td data-l="Product"><input data-k="prod" value="${esc(r.prod)}" aria-label="Product"></td>
+    <td data-l="Component"><select data-k="comp" aria-label="Analysis / component">${opts(Object.keys(COMP), r.comp)}</select></td>
+    <td data-l="Type"><select data-k="type" aria-label="Spec type">${opts(TYPES, r.type)}</select></td>
+    <td data-l="Min"><input data-k="min" value="${esc(r.min)}" inputmode="decimal" aria-label="Min" ></td>
+    <td data-l="Max"><input data-k="max" value="${esc(r.max)}" inputmode="decimal" aria-label="Max" ></td>
+    <td data-l="Text"><input data-k="text" value="${esc(r.text)}" aria-label="Text value"></td>
+    <td data-l="Units"><select data-k="u" aria-label="Units">${opts(UNITS, r.u)}</select></td></tr>`).join('');
+}
+const decimals = v => { const s = String(v).trim(); if (!s.includes('.')) return 0; return s.split('.')[1].replace(/0+$/, '').length; };
+function checkSpec(){
+  const F = [], add = (s, id, row, msg) => F.push({s, id, row, msg});
+  rows.forEach((r, i) => {
+    const row = i + 2, c = COMP[r.comp], st = r.type;
+    const parse = (name, v) => {
+      if (!v.trim()) return null;
+      if (/^-?\d+(\.\d+)?$/.test(v.trim())) return parseFloat(v);
+      if (/^-?\d+,\d+$/.test(v.trim())) add('e', 'MD012', row, `${name} "${v}": number expected, use "." as decimal separator`);
+      else add('e', 'MD012', row, `${name} "${v}": number expected`);
+      return NaN;
+    };
+    if (!r.prod.trim()) add('e', 'MD010', row, 'Product is mandatory');
+    else if (!/^[A-Z0-9_\-./]+$/.test(r.prod.trim())) add('w', 'MD015', row, `"${r.prod}": use uppercase codes without spaces`);
+    const mn = parse('Min', r.min), mx = parse('Max', r.max);
+    if (st === 'RANGE' && (!r.min.trim() || !r.max.trim())) add('e', 'MD040', row, 'RANGE needs both Min and Max');
+    if (st === 'MIN' && !r.min.trim()) add('e', 'MD040', row, 'MIN spec needs Min');
+    if (st === 'MAX' && !r.max.trim()) add('e', 'MD040', row, 'MAX spec needs Max');
+    if (st === 'TEXT' && !r.text.trim()) add('e', 'MD040', row, 'TEXT spec needs an expected text');
+    if (st === 'RANGE' && Number.isFinite(mn) && Number.isFinite(mx) && mn >= mx) add('e', 'MD041', row, `Min ${r.min} must be below Max ${r.max}`);
+    if (st === 'MIN' && r.max.trim()) add('w', 'MD045', row, 'Max is ignored for a MIN spec');
+    if (st === 'MAX' && r.min.trim()) add('w', 'MD045', row, 'Min is ignored for a MAX spec');
+    if (st === 'TEXT' && (r.min.trim() || r.max.trim())) add('w', 'MD045', row, 'Numeric limits are ignored for a TEXT spec');
+    if (st !== 'TEXT' && r.text.trim()) add('w', 'MD045', row, `Text is ignored for a ${st} spec`);
+    if (st !== 'TEXT' && c.rt !== 'N') add('e', 'MD042', row, `Numeric spec on a text/list component (${r.comp})`);
+    if (st === 'TEXT' && c.rt === 'N') add('e', 'MD042', row, `TEXT spec on a numeric component (${r.comp})`);
+    if (st !== 'TEXT' && c.rt === 'N') {
+      if (r.u !== c.u) add('w', 'MD043', row, `Component reports in ${c.u || '(no unit)'}, spec uses ${r.u || '(no unit)'}`);
+      [['Min', r.min, mn], ['Max', r.max, mx]].forEach(([n, raw, val]) => {
+        if (Number.isFinite(val) && decimals(raw) > c.p) add('w', 'MD044', row, `${n} ${raw} has ${decimals(raw)} decimals; the result is reported with ${c.p}`);
+      });
+    }
+  });
+  const ne = F.filter(f => f.s === 'e').length, nw = F.length - ne;
+  $('#mdSum').innerHTML = `<div><div class="big">${ne}</div>${sev('e', 'Errors')}</div><div><div class="big">${nw}</div>${sev('w', 'Warnings')}</div>
+    <div style="align-self:end">${ne ? sev('e', 'Load blocked') : sev('o', 'Ready to load')}</div>`;
+  $('#mdFind').innerHTML = F.length ? F.sort((a, b) => a.row - b.row).map(f => `<li>${sev(f.s, f.id)} <b>Row ${f.row}</b> · ${esc(f.msg)}</li>`).join('')
+    : `<li>${sev('o', 'No findings')} Every row passes. Try typing 7,5 as a limit.</li>`;
+  store.set('md-rows', rows);
+}
+$('#specT').addEventListener('input', e => {
+  const k = e.target.dataset.k, tr = e.target.closest('tr'); if (!k || !tr) return;
+  rows[+tr.dataset.i][k] = e.target.value; checkSpec();
+});
+$('#addRow').addEventListener('click', () => { rows.push({prod: 'NEW_PRODUCT', comp: 'WATER_KF / WATER', type: 'MAX', min: '', max: '', text: '', u: 'PCT_W_W'}); renderSpec(); checkSpec(); });
+$('#resetRows').addEventListener('click', () => { rows = SAMPLE.map(r => ({...r})); renderSpec(); checkSpec(); });
+renderSpec(); checkSpec();
+
+route();
+}
+</script>
+</body>
+</html>
